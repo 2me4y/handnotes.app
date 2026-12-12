@@ -21,16 +21,13 @@ npm run lint     # oxlint
 npm run build    # сборка в ./dist
 ```
 
-## Деплой (Cloudflare Workers + static assets)
+## Деплой (Cloudflare Pages)
 
-```bash
-npm run build
-npx wrangler deploy
-```
+Сайт собирается Cloudflare Pages из ветки `main` (build command `npm run build`, output `dist`).
+Ручной деплой: `npm run build && npx wrangler pages deploy`.
 
-- Статика из `./dist` раздаётся напрямую, SPA-fallback включён в `wrangler.json`.
-- `worker/index.js` обрабатывает только `/api/*` (`run_worker_first`). Сейчас там один эндпоинт — `/api/export/:type` — счётчик скачиваний (`pdf`, `png`, `jpg`, `print`, `download_page_open`).
-- Статистика: **Workers & Pages → handnotes-app → Observability → Logs**, фильтр `message = "export"`.
+- `functions/api/export/[type].js` — Pages Function, счётчик скачиваний (`pdf`, `png`, `jpg`, `print`, `download_page_open`).
+- Статистика: **Workers & Pages → handnotes-app → Metrics / Functions**.
 
 ## Реклама
 
@@ -55,5 +52,5 @@ src/
     presetManager.js      пресеты
     storage.js            безопасная обёртка над localStorage
     ads.js                конфигурация рекламы
-worker/index.js           Cloudflare Worker (/api/*)
+functions/api/export/     Pages Function (счётчик скачиваний)
 ```
