@@ -13,6 +13,7 @@ import PresetsTab from './sidebar/PresetsTab';
 import ExportTab from './sidebar/ExportTab';
 
 export default function Sidebar({
+  initialTab,
   isOpen = true,
   text,
   setText,
@@ -55,7 +56,7 @@ export default function Sidebar({
   const paperPresets = useMemo(() => getPaperPresets(lang), [lang]);
   const sampleTexts = lang === 'en' ? SAMPLE_TEXTS_EN : SAMPLE_TEXTS;
 
-  const [activeTab, setActiveTab] = useState('text');
+  const [activeTab, setActiveTab] = useState(initialTab || 'text');
   const [newPresetName, setNewPresetName] = useState('');
   const [presetSaveSuccess, setPresetSaveSuccess] = useState(false);
   const [appliedPresetId, setAppliedPresetId] = useState(null);

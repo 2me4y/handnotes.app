@@ -49,7 +49,9 @@
     <!-- Google Fonts with Cyrillic & Latin support -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Loaded without blocking first paint; text renders in the fallback font until it arrives -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
 
     <!-- Generated from src/utils/seoContent.js + seoMeta.js; keep in sync -->
     <script type="application/ld+json">
@@ -163,14 +165,25 @@
           <li>Нажмите «Скачать конспект» и сохраните PDF или изображение.</li>
         </ol>
         <h2>Частые вопросы</h2>
-          <h3>Сервис handnotes.app действительно бесплатный?</h3>
-          <p>Да. Генерация текста от руки, выбор тетрадных листов и экспорт в многостраничный PDF доступны бесплатно, без регистрации и без водяных знаков.</p>
-          <h3>Как перевести печатный текст в рукописный?</h3>
-          <p>Вставьте текст в поле ввода, выберите тетрадный лист (клетка, линейка или разворот), почерк, наклон и цвет пасты. Затем нажмите «Скачать конспект» и сохраните PDF.</p>
-          <h3>Поддерживается ли кириллица?</h3>
-          <p>Да. Все встроенные рукописные шрифты поддерживают кириллицу и латиницу. Можно также загрузить свой шрифт в формате TTF, OTF или WOFF.</p>
-          <h3>Отправляется ли мой текст на сервер?</h3>
-          <p>Нет. Конспект рисуется в вашем браузере, а текст и настройки сохраняются только на вашем устройстве.</p>
+        <h3>Сервис handnotes.app действительно бесплатный?</h3>
+        <p>Да. Генерация текста от руки, выбор тетрадных листов и экспорт в многостраничный PDF доступны бесплатно, без регистрации и без водяных знаков.</p>
+        <h3>Как перевести печатный текст в рукописный?</h3>
+        <p>Вставьте текст в поле ввода, выберите тетрадный лист (клетка, линейка или разворот), почерк, наклон и цвет пасты. Затем нажмите «Скачать конспект» и сохраните PDF.</p>
+        <h3>Поддерживается ли кириллица?</h3>
+        <p>Да. Все встроенные рукописные шрифты поддерживают кириллицу и латиницу. Можно также загрузить свой шрифт в формате TTF, OTF или WOFF.</p>
+        <h3>Отправляется ли мой текст на сервер?</h3>
+        <p>Нет. Конспект рисуется в вашем браузере, а текст и настройки сохраняются только на вашем устройстве.</p>
+        <nav aria-label="Шаблоны и примеры">
+          <h2>Шаблоны и примеры</h2>
+          <ul>
+            <li><a href="/propisi/">Прописи онлайн</a></li>
+            <li><a href="/tetrad-v-kletku/">Тетрадь в клетку</a></li>
+            <li><a href="/tetrad-v-linejku/">Тетрадь в линейку</a></li>
+            <li><a href="/laboratornaya-rabota/">Лабораторная работа</a></li>
+            <li><a href="/konspekt-lekcij/">Конспект лекций</a></li>
+            <li><a href="/rukopisnye-shrifty/">Рукописные шрифты</a></li>
+          </ul>
+        </nav>
         <p><a href="/en/" hreflang="en">English version</a></p>
       </main>
     </div>

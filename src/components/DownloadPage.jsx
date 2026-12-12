@@ -124,7 +124,7 @@ export default function DownloadPage({
             className="header-action-btn header-lang-btn"
             onClick={onToggleLang}
             title={t.langToggleTitle || 'Switch language / Переключить язык'}
-            aria-label="Toggle language"
+            aria-label={lang === 'en' ? 'EN: switch to Russian' : 'RU: переключить на английский'}
           >
             <span className="lang-code">{lang === 'en' ? 'EN' : 'RU'}</span>
           </button>

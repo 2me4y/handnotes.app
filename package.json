@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "pages": "node scripts/build-pages.mjs",
+    "predev": "node scripts/build-pages.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-pages.mjs",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"

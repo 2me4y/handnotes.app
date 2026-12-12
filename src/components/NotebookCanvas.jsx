@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drawPaperBackground, drawGuideOverlay } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
 import {
@@ -293,8 +293,11 @@ export default function NotebookCanvas({
     };
   }, []);
 
-  useEffect(() => {
-    if (!userZoomedRef.current) fitRef.current();
+  // Fit before the browser paints the first frame (and on page-format changes), so the
+  // sheet never visibly jumps from the default zoom to the fitted one (layout shift).
+  useLayoutEffect(() => {
+    if (!userZoomedRef.current) handleFitToScreen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.canvasWidth, config.canvasHeight]);
 
   const handleResetZoom100 = () => {

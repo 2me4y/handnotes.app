@@ -31,7 +31,7 @@
   --border-strong: #d3cec5;
   --text-primary: #1c1b19;
   --text-secondary: #5c5850;
-  --text-muted: #8f897e;
+  --text-muted: #746e65; /* ≥4.5:1 on surfaces (WCAG AA) */
   --accent: #2f54eb;
   --accent-hover: #2443c7;
   --accent-contrast: #ffffff;
@@ -64,7 +64,7 @@
   --border-strong: #3a3a41;
   --text-primary: #f2f2f3;
   --text-secondary: #a6a6ae;
-  --text-muted: #74747d;
+  --text-muted: #8a8a93; /* ≥4.5:1 on surfaces (WCAG AA) */
   --accent: #7b93ff;
   --accent-hover: #9cadff;
   --accent-contrast: #0d1233;
@@ -1394,7 +1394,6 @@ input[type='range']::-webkit-slider-thumb:hover {
   box-shadow: var(--paper-shadow);
   border-radius: 4px;
   background-color: #fff;
-  transition: width 0.15s ease, height 0.15s ease;
   user-select: none;
 }
 
@@ -3207,4 +3206,42 @@ input[type='range']::-webkit-slider-thumb:hover {
   .seo-intro-title {
     font-size: 23px;
   }
+}
+
+/* Landing content extras: bullet lists, paragraphs, internal links */
+.seo-intro-bullets {
+  list-style: disc;
+}
+
+.seo-intro-paragraph + .seo-intro-paragraph {
+  margin-top: 10px;
+}
+
+.seo-intro-links ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seo-intro-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.seo-intro-links a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }

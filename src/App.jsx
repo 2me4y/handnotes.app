@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { Download, NotebookPen, SlidersHorizontal } from 'lucide-react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import NotebookCanvas from './components/NotebookCanvas';
-import DownloadPage from './components/DownloadPage';
+// The download screen is opened by a click, so keep it out of the initial bundle
+const DownloadPage = lazy(() => import('./components/DownloadPage'));
 import AdBanner from './components/AdBanner';
 import SeoIntro from './components/SeoIntro';
+import { getPageContent } from './content/pageContent';
+import { SITE_URL, getLandingByPath } from './content/landings';
 import { isAdSlotEnabled } from './utils/ads';
 import { DEFAULT_CONFIG, SAMPLE_TEXTS } from './utils/constants';
 import { layoutTextPages, drawTextPage } from './utils/textEngine';
@@ -16,6 +19,7 @@ import {
   deleteUserPreset,
   exportPresetToFile,
   importPresetFromFile,
+  getBuiltinPresets,
 } from './utils/presetManager';
 import { TRANSLATIONS, SAMPLE_TEXTS_EN, translateSampleText } from './utils/i18n';
 import { getPageLanguage, LANG_PATHS, CANONICAL_URLS } from './utils/localeDetector';
@@ -61,6 +65,22 @@ function createInitialBlock(initialText, initialConfig, lang = 'ru') {
   };
 }
 
+// Search landing pages ("/propisi/" ...) open the editor with their notebook template.
+// Applied in the initial state (not in an effect) so the first frame is already final.
+function getLandingPreset() {
+  const landing = getLandingByPath(window.location.pathname);
+  if (!landing?.presetId) return null;
+  return getBuiltinPresets(landing.lang).find((p) => p.id === landing.presetId) || null;
+}
+
+const ALL_SAMPLE_TEXTS = [...Object.values(SAMPLE_TEXTS), ...Object.values(SAMPLE_TEXTS_EN)].map((x) => x.trim());
+
+function applyLandingPresetToBlock(block, preset) {
+  const current = (block.text || '').trim();
+  const replaceText = !current || ALL_SAMPLE_TEXTS.includes(current);
+  return { ...block, ...preset.config, ...(replaceText && preset.sampleText ? { text: preset.sampleText } : {}) };
+}
+
 export default function App() {
   // Language comes from the URL: "/" is Russian, "/en/" is English (no auto-detection)
   const [lang, setLang] = useState(() => getPageLanguage());
@@ -70,9 +90,18 @@ export default function App() {
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
 
+  // Visible "about" text for the current URL: a search landing page ("/propisi/" ...) or
+  // the language home page. Recomputed after an in-app language switch changes the path.
+  const pageContent = useMemo(() => getPageContent(window.location.pathname, lang), [lang]);
+  const landing = pageContent.landing;
+
   // Keep <head> in sync after an in-app language switch (each URL also ships these tags statically)
   useEffect(() => {
-    const meta = SEO_META[lang] || SEO_META.ru;
+    const base = SEO_META[lang] || SEO_META.ru;
+    const meta = landing
+      ? { ...base, title: landing.metaTitle, description: landing.metaDescription }
+      : base;
+    const url = landing ? SITE_URL + landing.path : CANONICAL_URLS[lang];
     document.documentElement.lang = lang;
     document.title = meta.title;
     const setAttr = (selector, value) => {
@@ -80,17 +109,17 @@ export default function App() {
       if (el) el.setAttribute('content', value);
     };
     const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) canonical.setAttribute('href', CANONICAL_URLS[lang]);
+    if (canonical) canonical.setAttribute('href', url);
     setAttr('meta[name="description"]', meta.description);
-    setAttr('meta[property="og:url"]', CANONICAL_URLS[lang]);
+    setAttr('meta[property="og:url"]', url);
     setAttr('meta[property="og:title"]', meta.title);
     setAttr('meta[property="og:description"]', meta.description);
     setAttr('meta[property="og:locale"]', meta.ogLocale);
     setAttr('meta[property="og:locale:alternate"]', meta.ogLocaleAlternate);
-    setAttr('meta[name="twitter:url"]', CANONICAL_URLS[lang]);
+    setAttr('meta[name="twitter:url"]', url);
     setAttr('meta[name="twitter:title"]', meta.title);
     setAttr('meta[name="twitter:description"]', meta.description);
-  }, [lang]);
+  }, [lang, landing]);
 
   // Theme state
   const [theme, setTheme] = useState(() => {
@@ -100,35 +129,43 @@ export default function App() {
   });
 
   // Base configuration (fonts, spacing, paper, photo filters)
+  const [landingPreset] = useState(getLandingPreset);
+
   const [config, setConfig] = useState(() => {
+    let base = DEFAULT_CONFIG;
     const saved = storageGet('konspekt_config');
     if (saved) {
       try {
-        return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+        base = { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
       } catch {
-        return DEFAULT_CONFIG;
+        base = DEFAULT_CONFIG;
       }
     }
-    return DEFAULT_CONFIG;
+    return landingPreset ? { ...base, ...landingPreset.config } : base;
   });
 
   // Multi-block text state
   const [textBlocks, setTextBlocks] = useState(() => {
     const initialLang = getPageLanguage();
+    let blocks = null;
     const saved = storageGet('konspekt_text_blocks');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((b) => ({
+          blocks = parsed.map((b) => ({
             ...b,
             text: translateSampleText(b.text, initialLang),
           }));
         }
-      } catch {}
+      } catch {
+        blocks = null;
+      }
     }
-    const legacyText = storageGet('konspekt_text');
-    return [createInitialBlock(legacyText, config, initialLang)];
+    if (!blocks) blocks = [createInitialBlock(storageGet('konspekt_text'), config, initialLang)];
+    // The first block is the active one on load
+    if (landingPreset) blocks = [applyLandingPresetToBlock(blocks[0], landingPreset), ...blocks.slice(1)];
+    return blocks;
   });
 
   const [activeBlockId, setActiveBlockId] = useState(() => {
@@ -277,6 +314,15 @@ export default function App() {
       cancelled = true;
     };
   }, [usedFontsKey]);
+
+  // The <link> in index.html loads Caveat/Inter without blocking first paint, so they can
+  // arrive after the first layout: re-measure whenever the browser finishes loading fonts.
+  useEffect(() => {
+    if (!document.fonts?.addEventListener) return;
+    const onDone = () => setFontsVersion((v) => v + 1);
+    document.fonts.addEventListener('loadingdone', onDone);
+    return () => document.fonts.removeEventListener('loadingdone', onDone);
+  }, []);
 
   // Calculate text layout for EACH block and find total pages
   const textBlocksWithLayout = useMemo(() => {
@@ -801,6 +847,7 @@ export default function App() {
 
   if (currentView === 'download') {
     return (
+      <Suspense fallback={<div className="download-loading" aria-busy="true" />}>
       <DownloadPage
         onBackToEditor={() => setCurrentView('editor')}
         config={config}
@@ -820,6 +867,7 @@ export default function App() {
         onToggleLang={handleToggleLang}
         t={t}
       />
+      </Suspense>
     );
   }
 
@@ -846,6 +894,7 @@ export default function App() {
       <main className="app-main" data-mobile-pane={mobilePane}>
 
         <Sidebar
+          initialTab={landing?.openTab}
           isOpen={sidebarOpen}
           text={text}
           setText={handleUpdateText}
@@ -938,7 +987,7 @@ export default function App() {
     </div>
 
     {/* Below the full-screen editor: H1, how-to and FAQ (reached by scrolling the page) */}
-    <SeoIntro lang={lang} />
+    <SeoIntro content={pageContent} />
     </>
   );
 }

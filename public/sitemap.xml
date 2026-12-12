@@ -15,4 +15,32 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://handnotes.app/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://handnotes.app/" />
   </url>
+  <url>
+    <loc>https://handnotes.app/propisi/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/tetrad-v-kletku/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/tetrad-v-linejku/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/laboratornaya-rabota/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/konspekt-lekcij/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/rukopisnye-shrifty/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://handnotes.app/en/lined-paper/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
 </urlset>

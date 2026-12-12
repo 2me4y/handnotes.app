@@ -1,31 +1,46 @@
 import React from 'react';
-import { SEO_CONTENT } from '../utils/seoContent';
 
 /**
- * "About this tool" section with the page H1, a short how-to and the FAQ.
- * Rendered below the full-screen editor; the page scrolls to reach it.
- * All text, including FAQ answers, is always visible (no collapsed or hidden content),
- * because the FAQPage JSON-LD in index.html / en/index.html must match visible text.
+ * "About this tool" section below the full-screen editor: the page H1, how-to blocks,
+ * FAQ and internal links. `content` comes from getPageContent() — the same data that
+ * scripts/build-pages.mjs pre-renders into the static HTML and the FAQPage JSON-LD,
+ * so all text here must stay visible (no collapsed answers).
  */
-export default function SeoIntro({ lang = 'ru' }) {
-  const c = SEO_CONTENT[lang] || SEO_CONTENT.ru;
+export default function SeoIntro({ content }) {
+  if (!content) return null;
 
   return (
     <section className="seo-intro" aria-labelledby="seo-intro-title">
       <div className="seo-intro-inner">
-        <h1 id="seo-intro-title" className="seo-intro-title">{c.title}</h1>
-        <p className="seo-intro-text">{c.intro}</p>
+        <h1 id="seo-intro-title" className="seo-intro-title">{content.title}</h1>
+        <p className="seo-intro-text">{content.intro}</p>
 
-        <h2 className="seo-intro-subtitle">{c.howToTitle}</h2>
-        <ol className="seo-intro-steps">
-          {c.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        {content.blocks.map((block) => (
+          <div key={block.heading} className="seo-intro-block">
+            <h2 className="seo-intro-subtitle">{block.heading}</h2>
+            {block.items &&
+              (block.list === 'ol' ? (
+                <ol className="seo-intro-steps">
+                  {block.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ol>
+              ) : (
+                <ul className="seo-intro-steps seo-intro-bullets">
+                  {block.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ))}
+            {block.paragraphs?.map((p) => (
+              <p key={p} className="seo-intro-text seo-intro-paragraph">{p}</p>
+            ))}
+          </div>
+        ))}
 
-        <h2 className="seo-intro-subtitle">{c.faqTitle}</h2>
+        <h2 className="seo-intro-subtitle">{content.faqTitle}</h2>
         <div className="seo-intro-faq">
-          {c.faq.map(({ q, a }) => (
+          {content.faq.map(({ q, a }) => (
             <div key={q} className="seo-faq-item">
               <h3 className="seo-faq-question">{q}</h3>
               <p className="seo-faq-answer">{a}</p>
@@ -33,9 +48,22 @@ export default function SeoIntro({ lang = 'ru' }) {
           ))}
         </div>
 
+        {content.links.length > 0 && (
+          <nav className="seo-intro-links" aria-label={content.linksTitle}>
+            <h2 className="seo-intro-subtitle">{content.linksTitle}</h2>
+            <ul>
+              {content.links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         <p className="seo-intro-lang">
-          <a href={c.otherLangHref} hrefLang={lang === 'en' ? 'ru' : 'en'}>
-            {c.otherLangLabel}
+          <a href={content.otherLang.href} hrefLang={content.otherLang.hreflang}>
+            {content.otherLang.label}
           </a>
         </p>
       </div>

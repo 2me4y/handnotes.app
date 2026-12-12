@@ -12,11 +12,20 @@
 - **Экспорт** — многостраничный PDF, PNG (1400×1980), JPG и печать.
 - Светлая/тёмная тема, RU/EN, мобильная версия.
 
+## Страницы под поисковые запросы
+
+Кроме `/` и `/en/` у сайта есть посадочные страницы: `/propisi/`, `/tetrad-v-kletku/`, `/tetrad-v-linejku/`, `/laboratornaya-rabota/`, `/konspekt-lekcij/`, `/rukopisnye-shrifty/`, `/en/lined-paper/`. Каждая открывает редактор с подходящим шаблоном тетради и показывает свой текст, FAQ и ссылки на другие страницы.
+
+- Тексты, мета-теги и шаблоны редактора задаются в `src/content/landings.js`.
+- `npm run pages` (`scripts/build-pages.mjs`) генерирует из них статический HTML каждой страницы, обновляет текст на `/` и `/en/` и `public/sitemap.xml`. Скрипт запускается автоматически перед `npm run dev` и `npm run build`.
+- Файлы `*/index.html` посадочных страниц сгенерированы, руками их не правят.
+- Новая страница: добавьте объект в `LANDINGS`, при необходимости обновите `CONTENT_UPDATED` и запустите `npm run pages`.
+
 ## Разработка
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173 (сначала генерирует страницы)
 npm run lint     # oxlint
 npm run build    # сборка в ./dist
 ```
