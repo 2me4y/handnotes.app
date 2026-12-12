@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import NotebookCanvas from './components/NotebookCanvas';
 import DownloadPage from './components/DownloadPage';
 import AdBanner from './components/AdBanner';
+import SeoIntro from './components/SeoIntro';
 import { isAdSlotEnabled } from './utils/ads';
 import { DEFAULT_CONFIG, SAMPLE_TEXTS } from './utils/constants';
 import { layoutTextPages, drawTextPage } from './utils/textEngine';
@@ -17,7 +18,8 @@ import {
   importPresetFromFile,
 } from './utils/presetManager';
 import { TRANSLATIONS, SAMPLE_TEXTS_EN, translateSampleText } from './utils/i18n';
-import { detectInitialLanguage } from './utils/localeDetector';
+import { getPageLanguage, LANG_PATHS, CANONICAL_URLS } from './utils/localeDetector';
+import { SEO_META } from './utils/seoMeta';
 import { trackExport } from './utils/analytics';
 import { storageGet, storageSet, storageRemove } from './utils/storage';
 
@@ -59,83 +61,34 @@ function createInitialBlock(initialText, initialConfig, lang = 'ru') {
 }
 
 export default function App() {
-  // Language state (auto-detects CIS vs Global with localStorage persistence)
-  const [lang, setLang] = useState(() => {
-    return detectInitialLanguage();
-  });
+  // Language comes from the URL: "/" is Russian, "/en/" is English (no auto-detection)
+  const [lang, setLang] = useState(() => getPageLanguage());
 
   // Current view: 'editor' or 'download' (Dedicated Download Page)
   const [currentView, setCurrentView] = useState('editor');
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
 
-  const handleToggleLang = () => {
-    setLang((prev) => {
-      const next = prev === 'ru' ? 'en' : 'ru';
-      storageSet('handnotes_lang', next);
-
-      // Automatically translate sample text if current block has default sample
-      setTextBlocks((blocks) =>
-        blocks.map((b) => ({
-          ...b,
-          text: translateSampleText(b.text, next),
-        }))
-      );
-      setText((cur) => translateSampleText(cur, next));
-
-      return next;
-    });
-  };
-
-  // Sync document language, title and SEO meta tags dynamically (High CTR & Search Rankings)
+  // Keep <head> in sync after an in-app language switch (each URL also ships these tags statically)
   useEffect(() => {
+    const meta = SEO_META[lang] || SEO_META.ru;
     document.documentElement.lang = lang;
-    // Each language version is its own canonical URL (must match the hreflang alternates in index.html)
+    document.title = meta.title;
+    const setAttr = (selector, value) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', value);
+    };
     const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      canonical.setAttribute('href', lang === 'en' ? 'https://handnotes.app/?lang=en' : 'https://handnotes.app/');
-    }
-    // Keep the address bar in sync so shared links open in the same language
-    try {
-      const url = new URL(window.location.href);
-      if (lang === 'en') url.searchParams.set('lang', 'en');
-      else url.searchParams.delete('lang');
-      url.searchParams.delete('hl');
-      if (url.href !== window.location.href) window.history.replaceState(null, '', url);
-    } catch {
-      /* ignore */
-    }
-    if (lang === 'en') {
-      document.title = 'Free Online Handwriting & Lecture Notes Generator — handnotes.app';
-      const descMeta = document.querySelector('meta[name="description"]');
-      if (descMeta) {
-        descMeta.setAttribute(
-          'content',
-          '100% Free online handwriting generator for students and lectures. Convert typed text and notes into authentic handwritten notebook pages. Export to multi-page PDF without watermark.'
-        );
-      }
-      const ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) ogTitle.setAttribute('content', 'Free Online Handwriting & Lecture Notes Generator — handnotes.app');
-      const ogDesc = document.querySelector('meta[property="og:description"]');
-      if (ogDesc) ogDesc.setAttribute('content', 'Convert typed digital text and study notes into authentic handwritten notebook pages. Support for cursive fonts, lined & grid sheets, and multi-page PDF export.');
-      const ogLocale = document.querySelector('meta[property="og:locale"]');
-      if (ogLocale) ogLocale.setAttribute('content', 'en_US');
-    } else {
-      document.title = 'Бесплатный генератор конспектов от руки онлайн — handnotes.app';
-      const descMeta = document.querySelector('meta[name="description"]');
-      if (descMeta) {
-        descMeta.setAttribute(
-          'content',
-          '100% Бесплатно онлайн. Генератор рукописных конспектов и лекций в тетради в клетку и линейку. Перевод печатного текста в реалистичный почерк от руки, поля, экспорт в PDF и фото без регистрации.'
-        );
-      }
-      const ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) ogTitle.setAttribute('content', 'Бесплатный генератор конспектов от руки онлайн — handnotes.app');
-      const ogDesc = document.querySelector('meta[property="og:description"]');
-      if (ogDesc) ogDesc.setAttribute('content', '100% Бесплатный сервис: перевод печатного текста и лекций в рукописный конспект в тетради с экспортом в многостраничный PDF.');
-      const ogLocale = document.querySelector('meta[property="og:locale"]');
-      if (ogLocale) ogLocale.setAttribute('content', 'ru_RU');
-    }
+    if (canonical) canonical.setAttribute('href', CANONICAL_URLS[lang]);
+    setAttr('meta[name="description"]', meta.description);
+    setAttr('meta[property="og:url"]', CANONICAL_URLS[lang]);
+    setAttr('meta[property="og:title"]', meta.title);
+    setAttr('meta[property="og:description"]', meta.description);
+    setAttr('meta[property="og:locale"]', meta.ogLocale);
+    setAttr('meta[property="og:locale:alternate"]', meta.ogLocaleAlternate);
+    setAttr('meta[name="twitter:url"]', CANONICAL_URLS[lang]);
+    setAttr('meta[name="twitter:title"]', meta.title);
+    setAttr('meta[name="twitter:description"]', meta.description);
   }, [lang]);
 
   // Theme state
@@ -160,7 +113,7 @@ export default function App() {
 
   // Multi-block text state
   const [textBlocks, setTextBlocks] = useState(() => {
-    const initialLang = detectInitialLanguage();
+    const initialLang = getPageLanguage();
     const saved = storageGet('konspekt_text_blocks');
     if (saved) {
       try {
@@ -187,6 +140,44 @@ export default function App() {
   }, [textBlocks, activeBlockId]);
 
   const [text, setText] = useState(activeBlock?.text || '');
+
+  const handleToggleLang = () => {
+    const next = lang === 'ru' ? 'en' : 'ru';
+    storageSet('handnotes_lang', next);
+
+    // Move to the other language URL without reloading, so the editor state is kept
+    try {
+      const url = new URL(window.location.href);
+      url.pathname = LANG_PATHS[next];
+      url.searchParams.delete('lang');
+      url.searchParams.delete('hl');
+      window.history.pushState(null, '', url);
+    } catch {
+      /* ignore */
+    }
+
+    // Automatically translate sample text if current block has default sample
+    setTextBlocks((blocks) =>
+      blocks.map((b) => ({
+        ...b,
+        text: translateSampleText(b.text, next),
+      }))
+    );
+    setText((cur) => translateSampleText(cur, next));
+    setLang(next);
+  };
+
+  // Browser back/forward between "/" and "/en/"
+  useEffect(() => {
+    const onPopState = () => {
+      const next = getPageLanguage();
+      setTextBlocks((blocks) => blocks.map((b) => ({ ...b, text: translateSampleText(b.text, next) })));
+      setText((cur) => translateSampleText(cur, next));
+      setLang(next);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // User presets state
   const [userPresets, setUserPresets] = useState(() => getSavedUserPresets());
@@ -822,6 +813,7 @@ export default function App() {
   }
 
   return (
+    <>
     <div className="app-container">
       <Header
         sidebarOpen={sidebarOpen}
@@ -933,5 +925,9 @@ export default function App() {
         </button>
       </nav>
     </div>
+
+    {/* Below the full-screen editor: H1, how-to and FAQ (reached by scrolling the page) */}
+    <SeoIntro lang={lang} />
+    </>
   );
 }

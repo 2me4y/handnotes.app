@@ -58,7 +58,7 @@ export default function Header({
 
         <a
           className="brand"
-          href={lang === 'en' ? '/?lang=en' : '/'}
+          href={lang === 'en' ? '/en/' : '/'}
           title={lang === 'en' ? 'handnotes.app — handwritten notes generator' : 'handnotes.app — генератор рукописных конспектов'}
         >
           <BrandMark />
