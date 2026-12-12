@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { loadAllHandwritingFonts } from '../../utils/fontLoader';
 import {
   RotateCcw,
   Sparkles,
@@ -18,6 +19,11 @@ export default function FontTab({
   updateConfig,
   handleFontFile,
 }) {
+  // The picker shows every font in its own typeface, so fetch them all when it opens
+  useEffect(() => {
+    loadAllHandwritingFonts();
+  }, []);
+
   return (
       <div className="tab-pane">
         <div className="pane-header">

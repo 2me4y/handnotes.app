@@ -21,6 +21,7 @@ import { TRANSLATIONS, SAMPLE_TEXTS_EN, translateSampleText } from './utils/i18n
 import { getPageLanguage, LANG_PATHS, CANONICAL_URLS } from './utils/localeDetector';
 import { SEO_META } from './utils/seoMeta';
 import { trackExport } from './utils/analytics';
+import { loadHandwritingFont } from './utils/fontLoader';
 import { storageGet, storageSet, storageRemove } from './utils/storage';
 
 function createInitialBlock(initialText, initialConfig, lang = 'ru') {
@@ -259,15 +260,23 @@ export default function App() {
     img.src = customImage;
   }, [customImage]);
 
-  // Track font readiness so canvas refreshes when Google Fonts download
-  const [fontsReady, setFontsReady] = useState(false);
+  // Handwriting fonts are loaded on demand: whenever a block or the base config uses a
+  // font that is not loaded yet, fetch it and bump fontsVersion so layout + canvas redraw.
+  const [fontsVersion, setFontsVersion] = useState(0);
+  const usedFontsKey = useMemo(() => {
+    const families = new Set([config.fontFamily, ...textBlocks.map((b) => b.fontFamily)].filter(Boolean));
+    return [...families].sort().join('|');
+  }, [config.fontFamily, textBlocks]);
   useEffect(() => {
-    if (document.fonts) {
-      document.fonts.ready.then(() => {
-        setFontsReady(true);
-      });
-    }
-  }, []);
+    let cancelled = false;
+    const families = usedFontsKey ? usedFontsKey.split('|') : [];
+    Promise.all(families.map(loadHandwritingFont)).then(() => {
+      if (!cancelled) setFontsVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [usedFontsKey]);
 
   // Calculate text layout for EACH block and find total pages
   const textBlocksWithLayout = useMemo(() => {
@@ -288,7 +297,9 @@ export default function App() {
         totalPages: layout.totalPages,
       };
     });
-  }, [textBlocks, config, fontsReady]);
+    // fontsVersion: recompute line breaks once a newly loaded font has real metrics
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textBlocks, config, fontsVersion]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, ...textBlocksWithLayout.map((b) => b.totalPages || 1));
