@@ -343,7 +343,6 @@ export const TRANSLATIONS = {
     perspectiveYLabel: 'Трапеция (перспектива верх/низ)',
     perspectiveXLabel: 'Перспектива лево/право',
     rotationBlockLabel: 'Поворот всего текста',
-    lineSlopeLabel: 'Наклон строк текста',
     bulgeSectionTitle: 'Изгиб и неровность тетради',
     pageBulgeLabel: 'Выпуклость листа (бугорок)',
     bulgeCenterLabel: 'Смещение центра изгиба',
@@ -458,8 +457,6 @@ export const TRANSLATIONS = {
     // Sidebar text & font & paper & layout details
     baseFontsTitle: 'Базовые рукописные шрифты',
     fontPreviewSample: 'Конспект лекции',
-    loadedFontTag: 'Загружен',
-    deleteFontTitle: 'Удалить шрифт',
     slantStraight: 'Прямо (0°)',
     slantLeft: '← Влево',
     slantRight: 'Вправо →',
@@ -691,7 +688,6 @@ export const TRANSLATIONS = {
     perspectiveYLabel: 'Keystone / vertical perspective',
     perspectiveXLabel: 'Horizontal perspective',
     rotationBlockLabel: 'Overall text block rotation',
-    lineSlopeLabel: 'Line skew slope',
     bulgeSectionTitle: 'Sheet Curvature & Page Arch',
     pageBulgeLabel: 'Vertical page bulge',
     bulgeCenterLabel: 'Bulge center shift',
@@ -806,8 +802,6 @@ export const TRANSLATIONS = {
     // Sidebar text & font & paper & layout details
     baseFontsTitle: 'Built-in Handwriting Fonts',
     fontPreviewSample: 'Lecture Notes',
-    loadedFontTag: 'Custom',
-    deleteFontTitle: 'Delete font',
     slantStraight: 'Upright (0°)',
     slantLeft: '← Left',
     slantRight: 'Right →',

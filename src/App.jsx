@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { PanelLeftOpen } from 'lucide-react';
+import { Download, NotebookPen, SlidersHorizontal } from 'lucide-react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import NotebookCanvas from './components/NotebookCanvas';
 import DownloadPage from './components/DownloadPage';
 import AdBanner from './components/AdBanner';
+import { isAdSlotEnabled } from './utils/ads';
 import { DEFAULT_CONFIG, SAMPLE_TEXTS } from './utils/constants';
 import { layoutTextPages, drawTextPage } from './utils/textEngine';
 import { drawPaperBackground } from './utils/paperEngine';
@@ -18,7 +19,7 @@ import {
 import { TRANSLATIONS, SAMPLE_TEXTS_EN, translateSampleText } from './utils/i18n';
 import { detectInitialLanguage } from './utils/localeDetector';
 import { trackExport } from './utils/analytics';
-import jsPDF from 'jspdf';
+import { storageGet, storageSet, storageRemove } from './utils/storage';
 
 function createInitialBlock(initialText, initialConfig, lang = 'ru') {
   const defaultText = lang === 'en' ? SAMPLE_TEXTS_EN.physics : SAMPLE_TEXTS.physics;
@@ -71,7 +72,7 @@ export default function App() {
   const handleToggleLang = () => {
     setLang((prev) => {
       const next = prev === 'ru' ? 'en' : 'ru';
-      localStorage.setItem('handnotes_lang', next);
+      storageSet('handnotes_lang', next);
 
       // Automatically translate sample text if current block has default sample
       setTextBlocks((blocks) =>
@@ -89,6 +90,21 @@ export default function App() {
   // Sync document language, title and SEO meta tags dynamically (High CTR & Search Rankings)
   useEffect(() => {
     document.documentElement.lang = lang;
+    // Each language version is its own canonical URL (must match the hreflang alternates in index.html)
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute('href', lang === 'en' ? 'https://handnotes.app/?lang=en' : 'https://handnotes.app/');
+    }
+    // Keep the address bar in sync so shared links open in the same language
+    try {
+      const url = new URL(window.location.href);
+      if (lang === 'en') url.searchParams.set('lang', 'en');
+      else url.searchParams.delete('lang');
+      url.searchParams.delete('hl');
+      if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+    } catch {
+      /* ignore */
+    }
     if (lang === 'en') {
       document.title = 'Free Online Handwriting & Lecture Notes Generator — handnotes.app';
       const descMeta = document.querySelector('meta[name="description"]');
@@ -124,16 +140,18 @@ export default function App() {
 
   // Theme state
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('konspekt_theme') || 'dark';
+    const saved = storageGet('konspekt_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   });
 
   // Base configuration (fonts, spacing, paper, photo filters)
   const [config, setConfig] = useState(() => {
-    const saved = localStorage.getItem('konspekt_config');
+    const saved = storageGet('konspekt_config');
     if (saved) {
       try {
         return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
-      } catch (e) {
+      } catch {
         return DEFAULT_CONFIG;
       }
     }
@@ -143,7 +161,7 @@ export default function App() {
   // Multi-block text state
   const [textBlocks, setTextBlocks] = useState(() => {
     const initialLang = detectInitialLanguage();
-    const saved = localStorage.getItem('konspekt_text_blocks');
+    const saved = storageGet('konspekt_text_blocks');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -153,9 +171,9 @@ export default function App() {
             text: translateSampleText(b.text, initialLang),
           }));
         }
-      } catch (e) {}
+      } catch {}
     }
-    const legacyText = localStorage.getItem('konspekt_text');
+    const legacyText = storageGet('konspekt_text');
     return [createInitialBlock(legacyText, config, initialLang)];
   });
 
@@ -180,6 +198,9 @@ export default function App() {
   const [customImage, setCustomImage] = useState(null);
   const [loadedImageObj, setLoadedImageObj] = useState(null);
 
+  // Mobile layout: which pane is visible ('edit' = settings, 'preview' = sheet)
+  const [mobilePane, setMobilePane] = useState('preview');
+
   // Pagination & view
   const [currentPage, setCurrentPage] = useState(0);
   const [zoom, setZoom] = useState(0.42);
@@ -187,14 +208,14 @@ export default function App() {
 
   // Sidebar visibility state
   const [sidebarOpen, setSidebarOpen] = useState(() => {
-    const saved = localStorage.getItem('konspekt_sidebar_open');
+    const saved = storageGet('konspekt_sidebar_open');
     return saved !== null ? saved === 'true' : true;
   });
 
   const handleToggleSidebar = () => {
     setSidebarOpen((prev) => {
       const next = !prev;
-      localStorage.setItem('konspekt_sidebar_open', String(next));
+      storageSet('konspekt_sidebar_open', String(next));
       return next;
     });
   };
@@ -221,16 +242,16 @@ export default function App() {
   // Synchronize theme with body data-attribute and localStorage
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('konspekt_theme', theme);
+    storageSet('konspekt_theme', theme);
   }, [theme]);
 
   // Persist text blocks and config
   useEffect(() => {
-    localStorage.setItem('konspekt_text_blocks', JSON.stringify(textBlocks));
+    storageSet('konspekt_text_blocks', JSON.stringify(textBlocks));
   }, [textBlocks]);
 
   useEffect(() => {
-    localStorage.setItem('konspekt_config', JSON.stringify(config));
+    storageSet('konspekt_config', JSON.stringify(config));
   }, [config]);
 
   // Decode custom uploaded image into an Image element for canvas rendering
@@ -706,6 +727,8 @@ export default function App() {
     trackExport('pdf', { totalPages });
     try {
       const isLandscape = config.canvasWidth > config.canvasHeight;
+      // jsPDF (+ html2canvas/purify) is ~400 KB — load it only when the user actually exports a PDF
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({
         orientation: isLandscape ? 'landscape' : 'portrait',
         unit: 'mm',
@@ -735,7 +758,7 @@ export default function App() {
       }
 
       doc.save('konspekt.pdf');
-    } catch (e) {
+    } catch {
       console.error('PDF export error:', e);
       alert(lang === 'en' ? 'Error saving PDF: ' + e.message : 'Ошибка при сохранении PDF: ' + e.message);
     }
@@ -750,8 +773,8 @@ export default function App() {
   // Reset all parameters
   const handleResetAll = () => {
     if (window.confirm(t.resetAllConfirm || 'Сбросить все настройки текста, полей, наклона и перспективы к исходным значениям?')) {
-      localStorage.removeItem('konspekt_config');
-      localStorage.removeItem('konspekt_text_blocks');
+      storageRemove('konspekt_config');
+      storageRemove('konspekt_text_blocks');
       const resetConfig = {
         ...DEFAULT_CONFIG,
         canvasWidth: loadedImageObj ? config.canvasWidth : DEFAULT_CONFIG.canvasWidth,
@@ -808,13 +831,8 @@ export default function App() {
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalPages={totalPages}
-        zoom={zoom}
-        setZoom={setZoom}
         showGuides={showGuides}
         setShowGuides={setShowGuides}
-        onExportPNG={handleExportPNG}
-        onExportPDF={handleExportPDF}
-        onPrint={handlePrint}
         onResetAll={handleResetAll}
         lang={lang}
         onToggleLang={handleToggleLang}
@@ -822,22 +840,10 @@ export default function App() {
         onGoToDownload={handleGoToDownload}
       />
 
-      <main className="app-main">
-        {/* Floating reopen button when sidebar is collapsed */}
-        {!sidebarOpen && (
-          <button
-            className="floating-sidebar-toggle"
-            onClick={handleToggleSidebar}
-            title={t.sidebarToggleTitleShow || 'Открыть боковую панель настроек (Ctrl+B)'}
-          >
-            <PanelLeftOpen size={16} />
-            <span>{t.floatingOpenSidebar || 'Панель настроек'}</span>
-          </button>
-        )}
+      <main className="app-main" data-mobile-pane={mobilePane}>
 
         <Sidebar
           isOpen={sidebarOpen}
-          onToggleSidebar={handleToggleSidebar}
           text={text}
           setText={handleUpdateText}
           config={config}
@@ -895,11 +901,37 @@ export default function App() {
           t={t}
         />
 
-        {/* Dedicated side advertising column on the editing page */}
-        <aside className="editor-side-ad-column" aria-label="Рекламный блок">
-          <AdBanner slotId="editor-right-skyscraper" format="vertical" lang={lang} t={t} />
-        </aside>
+        {/* Side advertising column — rendered only when an ad unit is configured */}
+        {isAdSlotEnabled('editor-right-skyscraper') && (
+          <div className="editor-side-ad-column">
+            <AdBanner slotId="editor-right-skyscraper" format="vertical" lang={lang} t={t} />
+          </div>
+        )}
       </main>
+
+      {/* Mobile bottom navigation: switch between settings and the sheet preview */}
+      <nav className="mobile-tabbar" aria-label={lang === 'en' ? 'Editor sections' : 'Разделы редактора'}>
+        <button
+          className={`mobile-tab ${mobilePane === 'edit' ? 'active' : ''}`}
+          onClick={() => setMobilePane('edit')}
+          aria-pressed={mobilePane === 'edit'}
+        >
+          <SlidersHorizontal size={19} />
+          <span>{lang === 'en' ? 'Settings' : 'Настройки'}</span>
+        </button>
+        <button
+          className={`mobile-tab ${mobilePane === 'preview' ? 'active' : ''}`}
+          onClick={() => setMobilePane('preview')}
+          aria-pressed={mobilePane === 'preview'}
+        >
+          <NotebookPen size={19} />
+          <span>{lang === 'en' ? 'Sheet' : 'Лист'}</span>
+        </button>
+        <button className="mobile-tab mobile-tab-cta" onClick={handleGoToDownload}>
+          <Download size={19} />
+          <span>{lang === 'en' ? 'Download' : 'Скачать'}</span>
+        </button>
+      </nav>
     </div>
   );
 }

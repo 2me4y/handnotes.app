@@ -3,20 +3,24 @@ import {
   Sun,
   Moon,
   Download,
-  Printer,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
-  BookOpen,
   RotateCcw,
   PanelLeftClose,
   PanelLeftOpen,
-  Languages,
 } from 'lucide-react';
+
+export function BrandMark({ size = 30 }) {
+  return (
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect x="4" y="3" width="19" height="26" rx="4" className="brand-mark-sheet" />
+      <path d="M9 10h9M9 15h9M9 20h5" className="brand-mark-lines" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M20.5 22.5l7-7a2.1 2.1 0 0 0-3-3l-7 7-.9 3.9 3.9-.9z" className="brand-mark-pen" />
+    </svg>
+  );
+}
 
 export default function Header({
   sidebarOpen,
@@ -26,152 +30,117 @@ export default function Header({
   currentPage,
   setCurrentPage,
   totalPages,
-  zoom,
-  setZoom,
   showGuides,
   setShowGuides,
-  onExportPNG,
-  onExportPDF,
-  onPrint,
   onGoToDownload,
   onResetAll,
   lang = 'ru',
   onToggleLang,
   t = {},
 }) {
+  const pages = Math.max(1, totalPages);
+  const sidebarLabel = sidebarOpen
+    ? t.sidebarToggleTitleHide || 'Скрыть панель настроек (Ctrl+B)'
+    : t.sidebarToggleTitleShow || 'Показать панель настроек (Ctrl+B)';
+
   return (
     <header className="app-header">
       <div className="header-left">
-        {/* Sidebar Toggle Button */}
         <button
-          className={`header-sidebar-toggle ${sidebarOpen ? 'active' : ''}`}
+          className={`icon-btn header-sidebar-toggle ${sidebarOpen ? 'active' : ''}`}
           onClick={onToggleSidebar}
-          title={sidebarOpen ? (t.sidebarToggleTitleHide || 'Скрыть боковую панель настроек (Ctrl+B)') : (t.sidebarToggleTitleShow || 'Показать боковую панель настроек (Ctrl+B)')}
-          aria-label={sidebarOpen ? (t.sidebarToggleHide || 'Скрыть панель') : (t.sidebarToggleShow || 'Панель')}
+          title={sidebarLabel}
+          aria-label={sidebarLabel}
+          aria-pressed={sidebarOpen}
         >
           {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
-          <span className="sidebar-toggle-text">{sidebarOpen ? (t.sidebarToggleHide || 'Скрыть панель') : (t.sidebarToggleShow || 'Панель')}</span>
         </button>
 
-        <div className="brand" title={lang === 'en' ? 'handnotes.app — handwritten notes studio' : 'handnotes.app — генератор рукописных конспектов'}>
-          <div className="brand-icon handnotes-logo">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="2.5" width="14" height="19" rx="3.5" fill="url(#hnGrad)" />
-              <path d="M7 6.5h6M7 10.5h6M7 14.5h4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.9"/>
-              <path d="M15.5 13.5l4-4a1.8 1.8 0 0 0-2.5-2.5l-4 4v2.5h2.5z" fill="#38bdf8" stroke="#1e293b" strokeWidth="0.8"/>
-              <defs>
-                <linearGradient id="hnGrad" x1="3" y1="2.5" x2="17" y2="21.5" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#6366f1" />
-                  <stop offset="1" stopColor="#2563eb" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <div className="brand-text">
-            <span className="brand-title">{t.brandTitle || 'handnotes'}<span className="brand-domain">{t.brandDomain || '.app'}</span></span>
-            <span className="brand-badge">{t.brandBadge || 'STUDIO'}</span>
-          </div>
-        </div>
-
-        {/* Page Switcher */}
-        <div className="page-nav">
-          <button
-            className="nav-btn"
-            disabled={currentPage <= 0}
-            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-            title={t.prevPage || 'Предыдущая страница'}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <span className="page-indicator">
-            {lang === 'en' ? 'Page ' : 'Стр. '}<strong>{currentPage + 1}</strong>{lang === 'en' ? ' of ' : ' из '}<strong>{Math.max(1, totalPages)}</strong>
+        <a
+          className="brand"
+          href={lang === 'en' ? '/?lang=en' : '/'}
+          title={lang === 'en' ? 'handnotes.app — handwritten notes generator' : 'handnotes.app — генератор рукописных конспектов'}
+        >
+          <BrandMark />
+          <span className="brand-title">
+            {t.brandTitle || 'handnotes'}
+            <span className="brand-domain">{t.brandDomain || '.app'}</span>
           </span>
-          <button
-            className="nav-btn"
-            disabled={currentPage >= totalPages - 1}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
-            title={t.nextPage || 'Следующая страница'}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
+        </a>
       </div>
 
-      <div className="header-right">
-        {/* Guides toggle */}
+      <nav className="page-nav" aria-label={lang === 'en' ? 'Pages' : 'Страницы'}>
         <button
-          className={`header-action-btn ${showGuides ? 'active' : ''}`}
+          className="nav-btn"
+          disabled={currentPage <= 0}
+          onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+          title={t.prevPage || 'Предыдущая страница'}
+          aria-label={t.prevPage || 'Предыдущая страница'}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <span className="page-indicator" aria-live="polite">
+          <span className="page-indicator-word">{lang === 'en' ? 'Page ' : 'Стр. '}</span>
+          <strong>{currentPage + 1}</strong>
+          <span className="page-indicator-sep"> / </span>
+          {pages}
+        </span>
+        <button
+          className="nav-btn"
+          disabled={currentPage >= pages - 1}
+          onClick={() => setCurrentPage((p) => Math.min(pages - 1, p + 1))}
+          title={t.nextPage || 'Следующая страница'}
+          aria-label={t.nextPage || 'Следующая страница'}
+        >
+          <ChevronRight size={16} />
+        </button>
+      </nav>
+
+      <div className="header-right">
+        <button
+          className={`header-action-btn header-guides-btn ${showGuides ? 'active' : ''}`}
           onClick={() => setShowGuides(!showGuides)}
-          title={showGuides ? (t.guidesHide || 'Скрыть разметку') : (t.guidesShow || 'Показать направляющие линии')}
+          title={showGuides ? t.guidesHide || 'Скрыть разметку' : t.guidesShow || 'Показать направляющие линии'}
+          aria-pressed={showGuides}
         >
           {showGuides ? <Eye size={16} /> : <EyeOff size={16} />}
           <span className="btn-label">{t.guidesBtn || 'Разметка'}</span>
         </button>
 
-        {/* Zoom controls */}
-        <div className="zoom-controls">
-          <button
-            className="icon-btn"
-            onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.1).toFixed(2))))}
-            title={t.zoomOut || 'Уменьшить масштаб'}
-          >
-            <ZoomOut size={16} />
-          </button>
-          <span className="zoom-value">{Math.round(zoom * 100)}%</span>
-          <button
-            className="icon-btn"
-            onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(2))))}
-            title={t.zoomIn || 'Увеличить масштаб'}
-          >
-            <ZoomIn size={16} />
-          </button>
-          <button
-            className="icon-btn"
-            onClick={() => setZoom(0.5)}
-            title={t.zoomFit || 'Вписать в экран'}
-          >
-            <Maximize2 size={16} />
-          </button>
-        </div>
-
-        {/* Language switcher button */}
         <button
           className="header-action-btn header-lang-btn"
           onClick={onToggleLang}
           title={t.langToggleTitle || 'Switch language / Переключить язык'}
-          aria-label="Toggle language"
+          aria-label={lang === 'en' ? 'Switch to Russian' : 'Переключить на английский'}
         >
-          <Languages size={16} />
-          <span className="lang-code-badge">{lang.toUpperCase()}</span>
+          <span className="lang-code">{lang === 'en' ? 'EN' : 'RU'}</span>
         </button>
 
-        {/* Reset settings button */}
         <button
-          className="header-action-btn header-reset-btn"
+          className="icon-btn header-reset-btn"
           onClick={onResetAll}
           title={t.resetTitle || 'Сбросить все настройки к начальным значениям'}
+          aria-label={t.resetBtn || 'Сброс'}
         >
-          <RotateCcw size={16} />
-          <span className="btn-label">{t.resetBtn || 'Сброс'}</span>
+          <RotateCcw size={17} />
         </button>
 
-        {/* Theme switcher */}
         <button
           className="icon-btn theme-toggle"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          title={theme === 'dark' ? (t.themeLight || 'Переключить на светлую тему') : (t.themeDark || 'Переключить на тёмную тему')}
+          title={theme === 'dark' ? t.themeLight || 'Светлая тема' : t.themeDark || 'Тёмная тема'}
+          aria-label={theme === 'dark' ? t.themeLight || 'Светлая тема' : t.themeDark || 'Тёмная тема'}
         >
-          {theme === 'dark' ? <Sun size={18} className="sun-icon" /> : <Moon size={18} className="moon-icon" />}
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
 
-        {/* Button to navigate to Dedicated Download / Export Page */}
         <button
-          className="header-action-btn primary download-page-trigger-btn"
+          className="cta-btn header-download-btn"
           onClick={onGoToDownload}
-          title={t.goToDownloadPageTitle || 'Перейти на страницу скачивания готового конспекта в PDF или фото'}
+          title={t.goToDownloadPageTitle || 'Скачать конспект в PDF или как изображения'}
         >
           <Download size={16} />
-          <span>{t.goToDownloadPage || 'Скачать конспект'}</span>
+          <span className="btn-label">{t.goToDownloadPage || 'Скачать конспект'}</span>
         </button>
       </div>
     </header>

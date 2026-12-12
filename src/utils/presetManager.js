@@ -7,6 +7,7 @@ export const PRESETS_STORAGE_KEY = 'konspekt_user_presets';
 
 import { SAMPLE_TEXTS } from './constants';
 import { SAMPLE_TEXTS_EN } from './i18n';
+import { storageGet, storageSet } from './storage';
 
 export const BUILTIN_TEMPLATE_DEFINITIONS = [
   {
@@ -618,7 +619,7 @@ export const BUILTIN_PRESETS = getBuiltinPresets('ru');
  */
 export function getSavedUserPresets() {
   try {
-    const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+    const raw = storageGet(PRESETS_STORAGE_KEY);
     if (!raw) return [];
     const list = JSON.parse(raw);
     return Array.isArray(list) ? list : [];
@@ -715,7 +716,7 @@ export function saveUserPreset({ name, config, textBlocks }) {
   };
 
   const updatedList = [newPreset, ...currentPresets];
-  localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updatedList));
+  storageSet(PRESETS_STORAGE_KEY, JSON.stringify(updatedList));
   return newPreset;
 }
 
@@ -725,7 +726,7 @@ export function saveUserPreset({ name, config, textBlocks }) {
 export function deleteUserPreset(presetId) {
   const currentPresets = getSavedUserPresets();
   const updated = currentPresets.filter((p) => p.id !== presetId);
-  localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updated));
+  storageSet(PRESETS_STORAGE_KEY, JSON.stringify(updated));
   return updated;
 }
 
@@ -776,7 +777,7 @@ export function importPresetFromFile(file) {
 
         const current = getSavedUserPresets();
         const updated = [newPreset, ...current];
-        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updated));
+        storageSet(PRESETS_STORAGE_KEY, JSON.stringify(updated));
         resolve(newPreset);
       } catch (err) {
         reject(err);

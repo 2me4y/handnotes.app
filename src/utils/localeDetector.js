@@ -1,3 +1,5 @@
+import { storageGet } from './storage';
+
 /**
  * Locale detection engine for handnotes.app
  * 
@@ -123,7 +125,7 @@ function isCISTimezone() {
     ) {
       return true;
     }
-  } catch (e) {
+  } catch {
     // Ignore timezone detection errors
   }
   return false;
@@ -147,7 +149,7 @@ function isCISBrowserLanguage() {
         }
       }
     }
-  } catch (e) {
+  } catch {
     // Ignore navigator errors
   }
   return false;
@@ -160,11 +162,11 @@ function isCISBrowserLanguage() {
 export function detectInitialLanguage() {
   // 1. Saved choice
   try {
-    const saved = localStorage.getItem('handnotes_lang');
+    const saved = storageGet('handnotes_lang');
     if (saved === 'ru' || saved === 'en') {
       return saved;
     }
-  } catch (e) {}
+  } catch {}
 
   // 2. URL parameters (?lang=ru, ?lang=en, ?hl=ru)
   try {
@@ -172,7 +174,7 @@ export function detectInitialLanguage() {
     const paramLang = (params.get('lang') || params.get('hl'))?.toLowerCase();
     if (paramLang === 'ru') return 'ru';
     if (paramLang === 'en') return 'en';
-  } catch (e) {}
+  } catch {}
 
   // 3. Browser language check for CIS
   if (isCISBrowserLanguage()) {

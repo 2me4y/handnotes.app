@@ -1,63 +1,62 @@
-import React from 'react';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { getAdSlotConfig, loadScriptOnce } from '../utils/ads';
 
 /**
- * AdBanner Component
- * Modular slot for Google AdSense, Yandex Advertising Network (РСЯ), or direct partner banners.
- * Supports vertical (160x600 / 300x600) and horizontal (728x90 / 970x90 / fluid) formats.
+ * AdBanner — renders a real Google AdSense or Yandex (РСЯ) unit.
+ * Returns null when the slot has no IDs configured (see src/utils/ads.js),
+ * so the layout never shows empty "place for an ad" boxes to visitors.
  */
-export default function AdBanner({
-  slotId = 'ad-slot-default',
-  format = 'vertical', // 'vertical' | 'horizontal' | 'compact'
-  label = null,
-  lang = 'ru',
-  t = {},
-  className = '',
-}) {
-  const adLabel = label || t.adSlotTitle || (lang === 'en' ? 'Advertisement' : 'Реклама');
-  const adHint =
-    format === 'horizontal'
-      ? t.adSlotHorizontal || (lang === 'en' ? 'Ad Banner Slot (728×90 / 970×90)' : 'Рекламный блок (728×90 / 970×90)')
-      : t.adSlotPlaceholder ||
-        (lang === 'en' ? 'Google AdSense / YAN banner (160×600 / 300×600)' : 'Место для баннера Google AdSense / РСЯ');
+export default function AdBanner({ slotId, format = 'vertical', lang = 'ru', t = {}, className = '' }) {
+  const config = getAdSlotConfig(slotId);
+  const containerRef = useRef(null);
+  const renderedRef = useRef(false);
+
+  useEffect(() => {
+    if (!config || renderedRef.current) return;
+    renderedRef.current = true;
+
+    if (config.network === 'adsense') {
+      loadScriptOnce(
+        `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(config.client)}`,
+        { crossorigin: 'anonymous' }
+      )
+        .then(() => {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        })
+        .catch(() => {});
+    }
+
+    if (config.network === 'yandex') {
+      window.yaContextCb = window.yaContextCb || [];
+      window.yaContextCb.push(() => {
+        window.Ya?.Context?.AdvManager?.render({
+          blockId: config.blockId,
+          renderTo: `yandex_rtb_${slotId}`,
+        });
+      });
+      loadScriptOnce('https://yandex.ru/ads/system/context.js').catch(() => {});
+    }
+  }, [config, slotId]);
+
+  if (!config) return null;
+
+  const label = t.adSlotTitle || (lang === 'en' ? 'Advertisement' : 'Реклама');
 
   return (
-    <aside
-      id={slotId}
-      className={`ad-slot-wrapper ad-format-${format} ${className}`}
-      aria-label={adLabel}
-    >
-      <div className="ad-header-bar">
-        <span className="ad-badge">
-          <Sparkles size={11} />
-          <span>{adLabel}</span>
-        </span>
-      </div>
-
-      <div className="ad-content-box">
-        {/* Placeholder for Google AdSense / Yandex RTB tags */}
-        <div className="ad-placeholder-inner">
-          <div className="ad-icon-circle">
-            <ExternalLink size={20} />
-          </div>
-          <span className="ad-placeholder-title">
-            {format === 'horizontal' ? '728 × 90 / Leaderboard' : '160×600 / 300×600'}
-          </span>
-          <p className="ad-placeholder-hint">{adHint}</p>
-          <span className="ad-subhint">
-            {lang === 'en' ? 'Ready for AdSense / YAN script' : 'Готово для кода РСЯ / AdSense'}
-          </span>
-        </div>
-
-        {/* Real Ad container ready for injection:
-            <ins className="adsbygoogle"
-                 style={{ display: 'block' }}
-                 data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-                 data-ad-slot="XXXXXXXXXX"
-                 data-ad-format="auto"
-                 data-full-width-responsive="true"></ins>
-        */}
-      </div>
+    <aside className={`ad-slot ad-format-${format} ${className}`} aria-label={label} ref={containerRef}>
+      <span className="ad-slot-label">{label}</span>
+      {config.network === 'adsense' ? (
+        <ins
+          className="adsbygoogle"
+          style={{ display: 'block' }}
+          data-ad-client={config.client}
+          data-ad-slot={config.slot}
+          data-ad-format={format === 'horizontal' ? 'horizontal' : 'auto'}
+          data-full-width-responsive="true"
+        />
+      ) : (
+        <div id={`yandex_rtb_${slotId}`} />
+      )}
     </aside>
   );
 }

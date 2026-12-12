@@ -52,6 +52,7 @@ export default function NotebookCanvas({
 }) {
   const t = propT || TRANSLATIONS[lang] || TRANSLATIONS.ru;
   const containerRef = useRef(null);
+  const userZoomedRef = useRef(false);
   const [isDraggingText, setIsDraggingText] = useState(false);
   const [isResizingRight, setIsResizingRight] = useState(false);
   const [isResizingBottom, setIsResizingBottom] = useState(false);
@@ -203,6 +204,7 @@ export default function NotebookCanvas({
       e.preventDefault();
       const zoomDelta = e.deltaY < 0 ? 0.05 : -0.05;
       if (setZoom) {
+        userZoomedRef.current = true;
         setZoom((prev) => Math.max(0.2, Math.min(2.5, Number((prev + zoomDelta).toFixed(2)))));
       }
     } else if (e.shiftKey) {
@@ -252,26 +254,62 @@ export default function NotebookCanvas({
   };
 
   const handleFitToScreen = () => {
-    if (!containerRef.current) return;
-    const viewW = containerRef.current.clientWidth - 80;
-    const viewH = containerRef.current.clientHeight - 130;
+    const el = containerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    userZoomedRef.current = false;
+    const toolbarH = el.querySelector('.canvas-floating-toolbar')?.offsetHeight || 0;
+    const style = window.getComputedStyle(el);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const viewW = el.clientWidth - padX - 24;
+    const viewH = el.clientHeight - padY - toolbarH - 64; // room for the page tag + zoom HUD
     const scaleW = viewW / config.canvasWidth;
     const scaleH = viewH / config.canvasHeight;
-    const bestFit = Math.max(0.2, Math.min(1.0, Math.min(scaleW, scaleH)));
-    if (setZoom) setZoom(Number(bestFit.toFixed(2)));
+    const bestFit = Math.max(0.15, Math.min(1.0, Math.min(scaleW, scaleH)));
+    if (setZoom) setZoom(Number(bestFit.toFixed(3)));
     setPan({ x: 0, y: 0 });
   };
 
+  // Keep the sheet fitted to the available space (window resize, sidebar toggle,
+  // mobile tab switch, page format change) until the user zooms manually.
+  const fitRef = useRef(handleFitToScreen);
+  useEffect(() => {
+    fitRef.current = handleFitToScreen;
+  });
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!userZoomedRef.current) fitRef.current();
+      });
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userZoomedRef.current) fitRef.current();
+  }, [config.canvasWidth, config.canvasHeight]);
+
   const handleResetZoom100 = () => {
+    userZoomedRef.current = true;
     if (setZoom) setZoom(1.0);
     setPan({ x: 0, y: 0 });
   };
 
   const handleZoomIn = () => {
+    userZoomedRef.current = true;
     if (setZoom) setZoom((z) => Math.min(2.5, Number((z + 0.1).toFixed(2))));
   };
 
   const handleZoomOut = () => {
+    userZoomedRef.current = true;
     if (setZoom) setZoom((z) => Math.max(0.2, Number((z - 0.1).toFixed(2))));
   };
 
@@ -554,7 +592,7 @@ export default function NotebookCanvas({
       <div className="canvas-floating-toolbar">
         <div className="toolbar-pill">
           {/* Multi-block switcher bar */}
-          {textBlocks && textBlocks.length > 0 && (
+          {textBlocks && textBlocks.length > 1 ? (
             <>
               <div className="canvas-blocks-switcher">
                 <span className="blocks-switcher-label">
@@ -585,6 +623,18 @@ export default function NotebookCanvas({
                   </button>
                 </div>
               </div>
+              <div className="toolbar-divider" />
+            </>
+          ) : (
+            <>
+              <button
+                className="pill-btn mini-btn"
+                onClick={onAddBlock}
+                title={t.canvasAddBlockTitle || 'Добавить ещё один независимый блок текста на этот лист'}
+              >
+                <Plus size={14} />
+                <span>{t.canvasAddBlockBtn || 'Блок'}</span>
+              </button>
               <div className="toolbar-divider" />
             </>
           )}
@@ -1056,7 +1106,7 @@ export default function NotebookCanvas({
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onSelectBlock && onSelectBlock(block.id);
+                    onSelectBlock?.(block.id);
                   }}
                   title={lang === 'en' ? `Click to select block "${formatBlockName(block, idx, lang)}"` : `Нажмите, чтобы выбрать блок "${formatBlockName(block, idx, lang)}"`}
                 />

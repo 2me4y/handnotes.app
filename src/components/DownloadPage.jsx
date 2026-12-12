@@ -9,15 +9,15 @@ import {
   ChevronRight,
   Sun,
   Moon,
-  Languages,
   CheckCircle,
   Sparkles,
-  Layers,
   ZoomIn,
   ZoomOut,
   Maximize2,
 } from 'lucide-react';
 import AdBanner from './AdBanner';
+import { BrandMark } from './Header';
+import { isAdSlotEnabled } from '../utils/ads';
 import { drawPaperBackground } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
 
@@ -110,23 +110,11 @@ export default function DownloadPage({
           </button>
 
           <div className="brand" title={lang === 'en' ? 'handnotes.app — download center' : 'handnotes.app — центр скачивания конспекта'}>
-            <div className="brand-icon handnotes-logo">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="2.5" width="14" height="19" rx="3.5" fill="url(#hnGradDl)" />
-                <path d="M7 6.5h6M7 10.5h6M7 14.5h4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.9"/>
-                <path d="M15.5 13.5l4-4a1.8 1.8 0 0 0-2.5-2.5l-4 4v2.5h2.5z" fill="#38bdf8" stroke="#1e293b" strokeWidth="0.8"/>
-                <defs>
-                  <linearGradient id="hnGradDl" x1="3" y1="2.5" x2="17" y2="21.5" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#6366f1" />
-                    <stop offset="1" stopColor="#2563eb" />
-                  </linearGradient>
-                </defs>
-              </svg>
-            </div>
-            <div className="brand-text">
-              <span className="brand-title">{t.brandTitle || 'handnotes'}<span className="brand-domain">{t.brandDomain || '.app'}</span></span>
-              <span className="brand-badge download-mode-badge">{lang === 'en' ? 'EXPORT' : 'СКАЧИВАНИЕ'}</span>
-            </div>
+            <BrandMark />
+            <span className="brand-title">
+              {t.brandTitle || 'handnotes'}
+              <span className="brand-domain">{t.brandDomain || '.app'}</span>
+            </span>
           </div>
         </div>
 
@@ -138,8 +126,7 @@ export default function DownloadPage({
             title={t.langToggleTitle || 'Switch language / Переключить язык'}
             aria-label="Toggle language"
           >
-            <Languages size={16} />
-            <span className="lang-code-badge">{lang.toUpperCase()}</span>
+            <span className="lang-code">{lang === 'en' ? 'EN' : 'RU'}</span>
           </button>
 
           {/* Theme Switcher */}
@@ -148,7 +135,7 @@ export default function DownloadPage({
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             title={theme === 'dark' ? (t.themeLight || 'Светлая тема') : (t.themeDark || 'Тёмная тема')}
           >
-            {theme === 'dark' ? <Sun size={18} className="sun-icon" /> : <Moon size={18} className="moon-icon" />}
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
         </div>
       </header>
@@ -156,7 +143,8 @@ export default function DownloadPage({
       {/* Main Download View with Left & Right Ad Slots */}
       <div className="download-page-body">
         {/* Left Side Ad Banner */}
-        <aside className="download-ad-column download-ad-left">
+        {isAdSlotEnabled('ad-slot-download-left') && (
+<aside className="download-ad-column download-ad-left">
           <div className="sticky-ad-box">
             <AdBanner
               slotId="ad-slot-download-left"
@@ -166,11 +154,13 @@ export default function DownloadPage({
             />
           </div>
         </aside>
+)}
 
         {/* Central Content Area */}
         <main className="download-main-content">
           {/* Top Leaderboard Ad Slot */}
-          <div className="download-top-ad">
+          {isAdSlotEnabled('ad-slot-download-top') && (
+<div className="download-top-ad">
             <AdBanner
               slotId="ad-slot-download-top"
               format="horizontal"
@@ -178,6 +168,7 @@ export default function DownloadPage({
               t={t}
             />
           </div>
+)}
 
           {/* Document Summary Header */}
           <div className="download-title-section">
@@ -384,7 +375,8 @@ export default function DownloadPage({
           </div>
 
           {/* Bottom Ad Banner */}
-          <div className="download-bottom-ad">
+          {isAdSlotEnabled('ad-slot-download-bottom') && (
+<div className="download-bottom-ad">
             <AdBanner
               slotId="ad-slot-download-bottom"
               format="horizontal"
@@ -392,6 +384,7 @@ export default function DownloadPage({
               t={t}
             />
           </div>
+)}
 
           {/* Return to Editor Link */}
           <div className="download-return-bar">
@@ -403,7 +396,8 @@ export default function DownloadPage({
         </main>
 
         {/* Right Side Ad Banner */}
-        <aside className="download-ad-column download-ad-right">
+        {isAdSlotEnabled('ad-slot-download-right') && (
+<aside className="download-ad-column download-ad-right">
           <div className="sticky-ad-box">
             <AdBanner
               slotId="ad-slot-download-right"
@@ -413,6 +407,7 @@ export default function DownloadPage({
             />
           </div>
         </aside>
+)}
       </div>
     </div>
   );
