@@ -3,6 +3,7 @@ import { Check, CreditCard, Download, KeyRound, Loader2, Mail, X } from 'lucide-
 import { usePremium } from './context';
 import { BOOSTY_URL, PADDLE_ENABLED, PRICE_LABEL } from './config';
 import { openPaddleCheckout } from './paddle';
+import { legalLinksFor } from '../content/legal';
 
 const TEXT = {
   ru: {
@@ -268,6 +269,12 @@ function PaywallDialog({ lang, reason }) {
                 {error}
               </p>
             )}
+
+            <nav className="paywall-legal" aria-label="Legal">
+              {legalLinksFor(lang).map((l) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener">{l.label}</a>
+              ))}
+            </nav>
           </>
         )}
       </div>

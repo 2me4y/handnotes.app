@@ -1,4 +1,5 @@
 import React from 'react';
+import { legalLinksFor } from '../content/legal';
 
 /**
  * "About this tool" section below the full-screen editor: the page H1, how-to blocks,
@@ -66,6 +67,13 @@ export default function SeoIntro({ content }) {
             {content.otherLang.label}
           </a>
         </p>
+
+        <nav className="seo-legal" aria-label={content.otherLang.hreflang === 'en' ? 'Правовая информация' : 'Legal'}>
+          {legalLinksFor(content.otherLang.hreflang === 'en' ? 'ru' : 'en').map((l) => (
+            <a key={l.href} href={l.href}>{l.label}</a>
+          ))}
+          <span>© handnotes.app</span>
+        </nav>
       </div>
     </section>
   );

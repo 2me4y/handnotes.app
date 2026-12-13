@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANDINGS, SITE_URL, CONTENT_UPDATED } from '../src/content/landings.js';
 import { getPageContent } from '../src/content/pageContent.js';
+import { legalLinksFor } from '../src/content/legal.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HOMES = { ru: { file: 'index.html', path: '/' }, en: { file: 'en/index.html', path: '/en/' } };
@@ -51,6 +52,8 @@ function renderContent(c, indent = '        ') {
     line('</nav>');
   }
   line(`<p><a href="${esc(c.otherLang.href)}" hreflang="${c.otherLang.hreflang}">${esc(c.otherLang.label)}</a></p>`);
+  const lang = c.otherLang.hreflang === 'en' ? 'ru' : 'en';
+  line(`<p>${legalLinksFor(lang).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>`);
   return out.join('\n');
 }
 

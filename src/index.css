@@ -3548,3 +3548,36 @@ a.cta-btn.paywall-pay {
   font-size: 11px;
   font-weight: 600;
 }
+
+.seo-legal,
+.paywall-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.seo-legal {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.paywall-legal {
+  justify-content: center;
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+.seo-legal a,
+.paywall-legal a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.seo-legal a:hover,
+.paywall-legal a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}

@@ -15,7 +15,7 @@ export const SEO_CONTENT = {
       'а скачивание без водяного знака открывается после разовой оплаты. Текст обрабатывается прямо в браузере.',
     howToTitle: 'Как сделать рукописный конспект',
     steps: [
-      'Вставьте текст лекции, реферата или лабораторной работы в поле «Текст конспекта».',
+      'Вставьте свой текст — лекцию, заметки, рецепт или письмо — в поле «Текст конспекта».',
       'Выберите шаблон тетради и один из 9 рукописных шрифтов с кириллицей.',
       'Настройте наклон строк, поля и цвет ручки.',
       'Нажмите «Скачать конспект» и сохраните PDF или изображение.',
@@ -51,7 +51,7 @@ export const SEO_CONTENT = {
       'one-time payment. Your text stays in your browser.',
     howToTitle: 'How to convert text to handwriting',
     steps: [
-      'Paste your lecture notes, essay or assignment into the “Notes Content” field.',
+      'Paste your own text — lecture notes, a letter, a recipe or a journal entry — into the “Notes Content” field.',
       'Choose a notebook template and one of 9 handwriting fonts.',
       'Adjust line slope, margins and ink colour.',
       'Click “Download Notes” and save a PDF or image.',
