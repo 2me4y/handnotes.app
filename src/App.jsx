@@ -94,7 +94,7 @@ export default function App() {
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
 
   // Free users see a watermark and must pay to download (see src/premium)
-  const { isPremium, requirePremium } = usePremium();
+  const { unlimited, credits, requirePremium, requireExport } = usePremium();
 
   // Visible "about" text for the current URL: a search landing page ("/propisi/" ...) or
   // the language home page. Recomputed after an in-app language switch changes the path.
@@ -721,7 +721,7 @@ export default function App() {
   };
 
   // Helper to render a specific page with all text blocks onto any canvas context
-  const renderPageToContext = (ctx, pageIdx) => {
+  const renderPageToContext = (ctx, pageIdx, clean = unlimited) => {
     // 1. Draw paper
     drawPaperBackground(
       ctx,
@@ -751,16 +751,16 @@ export default function App() {
       }
     });
     // 3. Watermark for free users (exports are also gated below; this is a second line)
-    if (!isPremium) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
+    if (!clean) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
   };
 
   // Render one page to an off-screen canvas. Works from both the editor and the download
   // screen (the editor canvas is not mounted there, which broke PNG/JPG downloads).
-  const renderPageToCanvas = (pageIdx) => {
+  const renderPageToCanvas = (pageIdx, clean) => {
     const canvas = document.createElement('canvas');
     canvas.width = config.canvasWidth;
     canvas.height = config.canvasHeight;
-    renderPageToContext(canvas.getContext('2d'), pageIdx);
+    renderPageToContext(canvas.getContext('2d'), pageIdx, clean);
     return canvas;
   };
 
@@ -772,22 +772,22 @@ export default function App() {
   };
 
   // Export current page as PNG
-  const handleExportPNG = () => {
-    if (!requirePremium('download')) return;
+  const handleExportPNG = async () => {
+    if (!(await requireExport(1))) return;
     trackExport('png', { page: currentPage + 1, totalPages });
-    downloadDataUrl(renderPageToCanvas(currentPage).toDataURL('image/png'), `konspekt-page-${currentPage + 1}.png`);
+    downloadDataUrl(renderPageToCanvas(currentPage, true).toDataURL('image/png'), `konspekt-page-${currentPage + 1}.png`);
   };
 
   // Export current page as JPG
-  const handleExportJPG = () => {
-    if (!requirePremium('download')) return;
+  const handleExportJPG = async () => {
+    if (!(await requireExport(1))) return;
     trackExport('jpg', { page: currentPage + 1, totalPages });
-    downloadDataUrl(renderPageToCanvas(currentPage).toDataURL('image/jpeg', 0.95), `konspekt-page-${currentPage + 1}.jpg`);
+    downloadDataUrl(renderPageToCanvas(currentPage, true).toDataURL('image/jpeg', 0.95), `konspekt-page-${currentPage + 1}.jpg`);
   };
 
   // Export all pages as PDF
   const handleExportPDF = async () => {
-    if (!requirePremium('download')) return;
+    if (!(await requireExport(Math.max(1, totalPages)))) return;
     trackExport('pdf', { totalPages });
     try {
       const isLandscape = config.canvasWidth > config.canvasHeight;
@@ -811,7 +811,7 @@ export default function App() {
           doc.addPage('a4', isLandscape ? 'landscape' : 'portrait');
         }
         exportCtx.clearRect(0, 0, config.canvasWidth, config.canvasHeight);
-        renderPageToContext(exportCtx, i);
+        renderPageToContext(exportCtx, i, true);
 
         const imgData = exportCanvas.toDataURL('image/jpeg', 0.92);
         if (isLandscape) {
@@ -822,15 +822,15 @@ export default function App() {
       }
 
       doc.save('konspekt.pdf');
-    } catch {
+    } catch (e) {
       console.error('PDF export error:', e);
       alert(lang === 'en' ? 'Error saving PDF: ' + e.message : 'Ошибка при сохранении PDF: ' + e.message);
     }
   };
 
   // Print current page
-  const handlePrint = () => {
-    if (!requirePremium('download')) return;
+  const handlePrint = async () => {
+    if (!(await requireExport(1))) return;
     trackExport('print', { page: currentPage + 1, totalPages });
     window.print();
   };
@@ -867,8 +867,9 @@ export default function App() {
       <>
       <Suspense fallback={<div className="download-loading" aria-busy="true" />}>
       <DownloadPage
-        isPremium={isPremium}
+        isPremium={unlimited}
         onRequestUnlock={() => requirePremium('download')}
+        credits={credits}
         onBackToEditor={() => setCurrentView('editor')}
         config={config}
         textBlocksWithLayout={textBlocksWithLayout}
@@ -956,7 +957,7 @@ export default function App() {
         />
 
         <NotebookCanvas
-          watermark={!isPremium}
+          watermark={!unlimited}
           config={config}
           setConfig={handleUpdateConfig}
           textBlocks={textBlocksWithLayout}

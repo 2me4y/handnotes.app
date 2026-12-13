@@ -1,21 +1,24 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PremiumContext } from './context';
 import { PAYWALL_ENABLED, PREMIUM_STORAGE_KEY } from './config';
 import { storageGet, storageRemove, storageSet } from '../utils/storage';
 
 /**
  * Premium state for the whole app.
- *  - isPremium: no watermark, downloads, own font and notebook photo are unlocked.
- *  - requirePremium(reason): returns true when allowed, otherwise opens the paywall.
- * When the paywall is not configured (PAYWALL_ENABLED = false) everybody is premium.
+ *  - unlimited: active subscription or Boosty code -> every download is free of watermark.
+ *  - credits:   watermark-free pages left from page packs (spent on the server per export).
+ *  - isPremium: unlimited || credits > 0 -> no watermark in the preview, own font and photo unlocked.
+ *  - requirePremium(reason): for font/photo uploads; opens the paywall when locked.
+ *  - requireExport(pages): async; spends credits (or passes for unlimited), else opens the paywall.
+ * When the paywall is not configured (PAYWALL_ENABLED = false) everything is free.
  */
-const RECHECK_MS = 3 * 24 * 60 * 60 * 1000;
-
 function readStored() {
   try {
     const raw = storageGet(PREMIUM_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed?.token ? parsed : null;
+    if (!parsed?.token) return null;
+    // Tokens from the first version (lifetime unlock) carry no status: treat as unlimited until re-checked
+    return { unlimited: true, credits: 0, ...parsed };
   } catch {
     return null;
   }
@@ -37,45 +40,55 @@ async function callPremiumApi(action, body) {
 
 export function PremiumProvider({ children }) {
   const [stored, setStored] = useState(readStored);
-  const [paywall, setPaywall] = useState({ open: false, reason: null });
+  const [paywall, setPaywall] = useState({ open: false, reason: null, need: 0 });
+  const storedRef = useRef(stored);
+  useEffect(() => {
+    storedRef.current = stored;
+  }, [stored]);
 
-  const isPremium = !PAYWALL_ENABLED || Boolean(stored);
+  const unlimited = !PAYWALL_ENABLED || Boolean(stored?.unlimited);
+  const credits = stored?.credits || 0;
+  const isPremium = unlimited || credits > 0;
 
-  const saveToken = useCallback((token, source) => {
-    const next = { token, source, checkedAt: Date.now() };
-    storageSet(PREMIUM_STORAGE_KEY, JSON.stringify(next));
+  const save = useCallback((next) => {
+    if (next) storageSet(PREMIUM_STORAGE_KEY, JSON.stringify(next));
+    else storageRemove(PREMIUM_STORAGE_KEY);
+    storedRef.current = next;
     setStored(next);
   }, []);
 
-  const forget = useCallback(() => {
-    storageRemove(PREMIUM_STORAGE_KEY);
-    setStored(null);
-  }, []);
+  const applyStatus = useCallback(
+    (token, res) => save({ token, unlimited: Boolean(res.unlimited), credits: Math.max(0, res.credits || 0), checkedAt: Date.now() }),
+    [save]
+  );
 
-  // Re-validate a stored unlock every few days (revoked Boosty codes, rotated secret).
-  // Network errors keep the unlock: a paying user must never lose access while offline.
+  // Refresh the status on every visit: subscriptions end, credits are spent on other devices.
+  // Network errors keep the cached status so a paying user never loses access while offline.
+  const initialToken = useRef(stored?.token);
   useEffect(() => {
-    if (!PAYWALL_ENABLED || !stored || Date.now() - (stored.checkedAt || 0) < RECHECK_MS) return;
-    callPremiumApi('check', { token: stored.token }).then((res) => {
-      if (res.status === 200 && res.ok === false) forget();
-      else if (res.status === 200 && res.ok) saveToken(stored.token, stored.source);
+    const token = initialToken.current;
+    if (!PAYWALL_ENABLED || !token) return;
+    callPremiumApi('status', { token }).then((res) => {
+      if (res.status !== 200) return;
+      if (res.error === 'bad_token') save(null);
+      else applyStatus(token, res);
     });
-  }, [stored, forget, saveToken]);
+  }, [save, applyStatus]);
 
   const unlock = useCallback(
     async (action, body) => {
       const res = await callPremiumApi(action, body);
       if (res.ok && res.token) {
-        saveToken(res.token, action);
+        applyStatus(res.token, res);
         return { ok: true };
       }
       return { ok: false, error: res.error || 'unknown' };
     },
-    [saveToken]
+    [applyStatus]
   );
 
-  const openPaywall = useCallback((reason = 'download') => setPaywall({ open: true, reason }), []);
-  const closePaywall = useCallback(() => setPaywall({ open: false, reason: null }), []);
+  const openPaywall = useCallback((reason = 'download', need = 0) => setPaywall({ open: true, reason, need }), []);
+  const closePaywall = useCallback(() => setPaywall({ open: false, reason: null, need: 0 }), []);
 
   const requirePremium = useCallback(
     (reason) => {
@@ -86,20 +99,55 @@ export function PremiumProvider({ children }) {
     [isPremium, openPaywall]
   );
 
+  /** Resolves true when an export of `pages` pages may run without the watermark. */
+  const requireExport = useCallback(
+    async (pages = 1) => {
+      if (!PAYWALL_ENABLED) return true;
+      const current = storedRef.current;
+      if (!current?.token) {
+        openPaywall('download', pages);
+        return false;
+      }
+      // Subscribers and Boosty: status is refreshed on every visit, no per-export call needed
+      if (current.unlimited) return true;
+      if (current.credits < pages) {
+        openPaywall(current.credits > 0 ? 'credits' : 'download', pages);
+        return false;
+      }
+      const res = await callPremiumApi('consume', { token: current.token, pages });
+      if (res.ok) {
+        applyStatus(current.token, res);
+        return true;
+      }
+      if (res.status === 0) {
+        alert('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз. / No connection, please try again.');
+        return false;
+      }
+      if (res.error === 'bad_token') save(null);
+      else if ('credits' in res) applyStatus(current.token, res);
+      openPaywall((res.credits || 0) > 0 ? 'credits' : 'download', pages);
+      return false;
+    },
+    [openPaywall, applyStatus, save]
+  );
+
   const value = useMemo(
     () => ({
       enabled: PAYWALL_ENABLED,
       isPremium,
+      unlimited,
+      credits,
       paywall,
       openPaywall,
       closePaywall,
       requirePremium,
+      requireExport,
       unlockWithTransaction: (transactionId) => unlock('transaction', { transactionId }),
       restoreByEmail: (email) => unlock('restore', { email }),
       unlockWithBoostyCode: (code) => unlock('boosty', { code }),
-      forget,
+      forget: () => save(null),
     }),
-    [isPremium, paywall, openPaywall, closePaywall, requirePremium, unlock, forget]
+    [isPremium, unlimited, credits, paywall, openPaywall, closePaywall, requirePremium, requireExport, unlock, save]
   );
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>;

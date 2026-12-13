@@ -72,7 +72,7 @@ export const LANDINGS = [
       },
       {
         q: 'Сколько стоит генератор прописей?',
-        a: 'Составить и посмотреть прописи можно бесплатно. Скачать PDF без водяного знака и распечатать можно после разовой оплаты, без подписки и регистрации.',
+        a: 'Составить и посмотреть прописи можно бесплатно. Скачать PDF без водяного знака можно с пакетом 20 страниц за 1,99 $ или с подпиской за 2,99 $ в месяц. Регистрация не нужна.',
       },
     ],
   },
@@ -269,7 +269,7 @@ export const LANDINGS = [
       },
       {
         q: 'Нужна ли регистрация?',
-        a: 'Нет. Редактор работает сразу, без аккаунта. Скачивание PDF без водяного знака открывается после разовой оплаты.',
+        a: 'Нет. Редактор работает сразу, без аккаунта. Скачивание PDF без водяного знака — по подписке или пакету страниц.',
       },
     ],
   },
@@ -444,7 +444,7 @@ export const LANDINGS = [
     faq: [
       {
         q: 'How much does it cost?',
-        a: 'Writing and previewing are free. Downloading the PDF or images without the watermark, plus your own font and notebook photo, is a one-time payment with no subscription and no sign-up.',
+        a: 'Writing and previewing are free. Downloading the PDF or images without the watermark, plus your own font and notebook photo, needs a 20-page pack (US$1.99) or the monthly plan (US$2.99). No sign-up.',
       },
       {
         q: 'Can I use grid paper instead?',

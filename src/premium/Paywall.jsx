@@ -1,7 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, CreditCard, Download, KeyRound, Loader2, Mail, X } from 'lucide-react';
 import { usePremium } from './context';
-import { BOOSTY_URL, PADDLE_ENABLED, PRICE_LABEL } from './config';
+import {
+  BOOSTY_URL,
+  PACK_PAGES,
+  PADDLE_ENABLED,
+  PADDLE_PRICE_PACK,
+  PADDLE_PRICE_SUB,
+  PRICE_LABEL,
+  PRICE_PACK_LABEL,
+  PRICE_SUB_LABEL,
+} from './config';
 import { openPaddleCheckout } from './paddle';
 import { legalLinksFor } from '../content/legal';
 
@@ -11,15 +20,21 @@ const TEXT = {
       download: 'Скачайте конспект без водяного знака',
       font: 'Свой почерк доступен в премиуме',
       photo: 'Фото своей тетради доступно в премиуме',
+      credits: 'Не хватает страниц без водяного знака',
     },
-    lead: 'Разовая оплата открывает всё сразу:',
+    needCredits: (need, left) => `Для этого скачивания нужно страниц: ${need}, осталось: ${left}.`,
+    subTitle: 'Подписка на месяц',
+    subPer: '/ мес',
+    subDesc: 'Без ограничений: любые страницы и скачивания. Отменить можно в любой момент.',
+    packTitle: (n) => `Пакет ${n} страниц`,
+    packDesc: 'Разовая оплата, без подписки. Страницы не сгорают.',
+    choose: 'Выбрать',
+    bothInclude: 'В обоих вариантах: свой шрифт и фото своей тетради.',
     benefits: [
-      'Скачивание PDF, PNG, JPG и печать без водяного знака',
+      'Скачивание PDF, PNG, JPG и печать без водяного знака, без ограничений',
       'Загрузка своего шрифта (своего почерка)',
       'Фото своей тетради в качестве фона',
     ],
-    once: 'Платёж один раз, без подписки.',
-    pay: 'Оплатить картой или PayPal',
     payHint: 'Visa, Mastercard, PayPal',
     russia: 'Оплатить из России',
     russiaHint: 'Карты «Мир» и СБП через Boosty',
@@ -40,6 +55,7 @@ const TEXT = {
     errors: {
       not_paid: 'Оплата пока не подтверждена. Подождите минуту и попробуйте восстановить покупку по e-mail.',
       not_found: 'Покупка с этим e-mail не найдена.',
+      used_up: 'Оплаченные страницы закончились. Выберите подписку или новый пакет.',
       bad_code: 'Код не подходит. Проверьте актуальный код в посте на Boosty.',
       network: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.',
       checkout: 'Не удалось открыть оплату. Отключите блокировщик рекламы и попробуйте ещё раз.',
@@ -51,15 +67,21 @@ const TEXT = {
       download: 'Download your notes without the watermark',
       font: 'Your own handwriting font is a premium feature',
       photo: 'Your own notebook photo is a premium feature',
+      credits: 'Not enough watermark-free pages',
     },
-    lead: 'A one-time payment unlocks everything:',
+    needCredits: (need, left) => `This download needs ${need} pages, you have ${left} left.`,
+    subTitle: 'Monthly plan',
+    subPer: '/ month',
+    subDesc: 'Unlimited pages and downloads. Cancel any time.',
+    packTitle: (n) => `${n}-page pack`,
+    packDesc: 'One-time payment, no subscription. Pages never expire.',
+    choose: 'Choose',
+    bothInclude: 'Both include your own font and notebook photo.',
     benefits: [
-      'PDF, PNG, JPG downloads and printing without watermark',
+      'Unlimited PDF, PNG, JPG downloads and printing without watermark',
       'Upload your own font (your handwriting)',
       'Your own notebook photo as the page background',
     ],
-    once: 'Pay once, no subscription.',
-    pay: 'Pay with card or PayPal',
     payHint: 'Visa, Mastercard, PayPal',
     russia: 'Pay from Russia',
     russiaHint: 'Mir cards and SBP via Boosty',
@@ -80,6 +102,7 @@ const TEXT = {
     errors: {
       not_paid: 'Payment is not confirmed yet. Wait a minute and restore your purchase by e-mail.',
       not_found: 'No purchase found for this e-mail.',
+      used_up: 'Your paid pages are used up. Choose the monthly plan or a new pack.',
       bad_code: 'This code does not work. Check the current code in the Boosty post.',
       network: 'Cannot reach the server. Check your connection and try again.',
       checkout: 'Could not open the checkout. Disable your ad blocker and try again.',
@@ -91,11 +114,14 @@ const TEXT = {
 export default function Paywall({ lang = 'ru' }) {
   const { paywall } = usePremium();
   // Mounted fresh on every open, so its form state always starts clean
-  return paywall.open ? <PaywallDialog lang={lang} reason={paywall.reason} /> : null;
+  return paywall.open ? <PaywallDialog lang={lang} reason={paywall.reason} need={paywall.need} /> : null;
 }
 
-function PaywallDialog({ lang, reason }) {
-  const { closePaywall, isPremium, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode } = usePremium();
+function PaywallDialog({ lang, reason, need }) {
+  const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode } =
+    usePremium();
+  // Upload features open with any purchase; downloads need enough pages (or a subscription)
+  const satisfied = reason === 'font' || reason === 'photo' ? isPremium : unlimited || (need > 0 && credits >= need);
   const t = TEXT[lang] || TEXT.ru;
   const [panel, setPanel] = useState(null); // 'boosty' | 'restore' | null
   const [busy, setBusy] = useState(false);
@@ -125,11 +151,11 @@ function PaywallDialog({ lang, reason }) {
     else if (res?.error) showError(res.error);
   };
 
-  const handlePay = () =>
+  const handlePay = (priceId) =>
     run(async () => {
       let transactionId;
       try {
-        transactionId = await openPaddleCheckout({ locale: lang });
+        transactionId = await openPaddleCheckout({ priceId, locale: lang });
       } catch {
         return { ok: false, error: 'checkout' };
       }
@@ -146,7 +172,7 @@ function PaywallDialog({ lang, reason }) {
           <X size={18} />
         </button>
 
-        {success || isPremium ? (
+        {success || satisfied ? (
           <div className="paywall-success">
             <div className="paywall-success-icon">
               <Check size={26} />
@@ -160,28 +186,50 @@ function PaywallDialog({ lang, reason }) {
         ) : (
           <>
             <h2 id="paywall-title" className="paywall-title">{title}</h2>
-            {PRICE_LABEL && <div className="paywall-price">{PRICE_LABEL}</div>}
-            <p className="paywall-lead">{t.lead}</p>
-            <ul className="paywall-benefits">
-              {t.benefits.map((b) => (
-                <li key={b}>
-                  <Check size={16} />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="paywall-once">{t.once}</p>
+            {reason === 'credits' && <p className="paywall-lead">{t.needCredits(need, credits)}</p>}
 
             {PADDLE_ENABLED ? (
               <>
-                <button className="cta-btn paywall-pay" onClick={handlePay} disabled={busy}>
-                  {busy ? <Loader2 size={17} className="spin" /> : <CreditCard size={17} />}
-                  <span>{busy ? t.verifying : t.pay}</span>
-                </button>
+                <div className="paywall-plans">
+                  {PADDLE_PRICE_SUB && (
+                    <button className="paywall-plan featured" onClick={() => handlePay(PADDLE_PRICE_SUB)} disabled={busy}>
+                      <span className="paywall-plan-name">{t.subTitle}</span>
+                      <span className="paywall-plan-price">
+                        {PRICE_SUB_LABEL} <small>{t.subPer}</small>
+                      </span>
+                      <span className="paywall-plan-desc">{t.subDesc}</span>
+                      <span className="paywall-plan-cta">
+                        {busy ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
+                        {busy ? t.verifying : t.choose}
+                      </span>
+                    </button>
+                  )}
+                  {PADDLE_PRICE_PACK && (
+                    <button className="paywall-plan" onClick={() => handlePay(PADDLE_PRICE_PACK)} disabled={busy}>
+                      <span className="paywall-plan-name">{t.packTitle(PACK_PAGES)}</span>
+                      <span className="paywall-plan-price">{PRICE_PACK_LABEL}</span>
+                      <span className="paywall-plan-desc">{t.packDesc}</span>
+                      <span className="paywall-plan-cta">
+                        {busy ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
+                        {busy ? t.verifying : t.choose}
+                      </span>
+                    </button>
+                  )}
+                </div>
+                <p className="paywall-once">{t.bothInclude}</p>
                 <div className="paywall-hint">{t.payHint}</div>
               </>
             ) : (
               <>
+                {PRICE_LABEL && <div className="paywall-price">{PRICE_LABEL}</div>}
+                <ul className="paywall-benefits">
+                  {t.benefits.map((b) => (
+                    <li key={b}>
+                      <Check size={16} />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="paywall-steps">{t.boostyOnly}</p>
                 <a className="cta-btn paywall-pay" href={BOOSTY_URL} target="_blank" rel="noopener noreferrer">
                   <CreditCard size={17} />

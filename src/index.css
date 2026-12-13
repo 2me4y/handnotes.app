@@ -3581,3 +3581,70 @@ a.cta-btn.paywall-pay {
   color: var(--accent);
   text-decoration: underline;
 }
+
+.paywall-plans {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+
+.paywall-plan {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.paywall-plan:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.paywall-plan:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.paywall-plan.featured {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.paywall-plan-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.paywall-plan-price {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.paywall-plan-price small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.paywall-plan-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.paywall-plan-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}

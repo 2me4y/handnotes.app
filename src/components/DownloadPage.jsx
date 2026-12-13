@@ -21,10 +21,11 @@ import { isAdSlotEnabled } from '../utils/ads';
 import { drawPaperBackground } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
 import { drawWatermark } from '../premium/watermark';
-import { PRICE_LABEL } from '../premium/config';
+import { PACK_PAGES, PADDLE_ENABLED, PRICE_LABEL, PRICE_PACK_LABEL } from '../premium/config';
 
 export default function DownloadPage({
   isPremium = true,
+  credits = 0,
   onRequestUnlock,
   onBackToEditor,
   config,
@@ -216,6 +217,16 @@ export default function DownloadPage({
                 <span>{lang === 'en' ? 'No watermark • High resolution' : 'Без водяного знака • Высокое разрешение'}</span>
               </div>
             )}
+            {!isPremium && credits > 0 && (
+              <div className="doc-pill guarantee">
+                <CheckCircle size={14} />
+                <span>
+                  {lang === 'en'
+                    ? `Watermark-free pages left: ${credits}`
+                    : `Страниц без водяного знака: ${credits}`}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Interactive Page Preview Card */}
@@ -295,21 +306,25 @@ export default function DownloadPage({
           </div>
 
           {/* Free users: one clear call to action before the download options */}
-          {!isPremium && (
+          {!isPremium && credits === 0 && (
             <div className="unlock-banner">
               <div className="unlock-banner-text">
                 <h3>{lang === 'en' ? 'Remove the watermark and download' : 'Уберите водяной знак и скачайте'}</h3>
                 <p>
                   {lang === 'en'
-                    ? 'One-time payment: PDF, PNG, JPG and printing without watermark, plus your own font and notebook photo.'
-                    : 'Разовая оплата: PDF, PNG, JPG и печать без водяного знака, а также свой шрифт и фото своей тетради.'}
+                    ? `Monthly plan for unlimited pages, or a pack of ${PACK_PAGES} pages. Plus your own font and notebook photo.`
+                    : `Подписка на месяц без ограничений или пакет из ${PACK_PAGES} страниц. Плюс свой шрифт и фото своей тетради.`}
                 </p>
               </div>
               <button className="cta-btn unlock-banner-btn" onClick={onRequestUnlock}>
                 <Download size={17} />
                 <span>
                   {lang === 'en' ? 'Pay and download' : 'Оплатить и скачать'}
-                  {PRICE_LABEL ? ` · ${PRICE_LABEL}` : ''}
+                  {PADDLE_ENABLED
+                    ? ` · ${lang === 'en' ? 'from' : 'от'} ${PRICE_PACK_LABEL}`
+                    : PRICE_LABEL
+                      ? ` · ${PRICE_LABEL}`
+                      : ''}
                 </span>
               </button>
             </div>

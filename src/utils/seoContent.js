@@ -12,7 +12,7 @@ export const SEO_CONTENT = {
       'handnotes.app переводит печатный текст в реалистичный рукописный конспект на тетрадном листе. ' +
       'Вставьте текст, выберите тетрадь в клетку, линейку или разворот, почерк и цвет пасты, ' +
       'затем скачайте многостраничный PDF, PNG или JPG. Настроить лист и увидеть результат можно без регистрации, ' +
-      'а скачивание без водяного знака открывается после разовой оплаты. Текст обрабатывается прямо в браузере.',
+      'а скачивание без водяного знака — по подписке или пакету страниц. Текст обрабатывается прямо в браузере.',
     howToTitle: 'Как сделать рукописный конспект',
     steps: [
       'Вставьте свой текст — лекцию, заметки, рецепт или письмо — в поле «Текст конспекта».',
@@ -24,7 +24,7 @@ export const SEO_CONTENT = {
     faq: [
       {
         q: 'Сколько стоит handnotes.app?',
-        a: 'Редактор, все шаблоны тетрадей и почерки можно использовать бесплатно: результат видно сразу, но с водяным знаком. Скачивание PDF, PNG и JPG без водяного знака, загрузка своего шрифта и фото тетради открываются после разовой оплаты. Подписки и регистрации нет.',
+        a: 'Редактор, все шаблоны тетрадей и почерки можно использовать бесплатно: результат видно сразу, но с водяным знаком. Скачивание PDF, PNG и JPG без водяного знака, загрузка своего шрифта и фото тетради открываются с пакетом 20 страниц за 1,99 $ или подпиской за 2,99 $ в месяц (без ограничений). Регистрация не нужна.',
       },
       {
         q: 'Как перевести печатный текст в рукописный?',
@@ -47,8 +47,8 @@ export const SEO_CONTENT = {
     intro:
       'handnotes.app turns typed text into realistic handwritten notebook pages. Paste your text, ' +
       'pick grid, lined or two-page paper, a handwriting font and ink colour, then download a ' +
-      'multi-page PDF, PNG or JPG. Editing and previewing need no sign-up; downloading without the watermark is a ' +
-      'one-time payment. Your text stays in your browser.',
+      'multi-page PDF, PNG or JPG. Editing and previewing need no sign-up; downloading without the watermark needs a ' +
+      'page pack or the monthly plan. Your text stays in your browser.',
     howToTitle: 'How to convert text to handwriting',
     steps: [
       'Paste your own text — lecture notes, a letter, a recipe or a journal entry — into the “Notes Content” field.',
@@ -60,7 +60,7 @@ export const SEO_CONTENT = {
     faq: [
       {
         q: 'How much does handnotes.app cost?',
-        a: 'The editor, all notebook templates and fonts are free to use, with a watermark on the page. Downloading PDF, PNG and JPG without the watermark, plus your own font and notebook photo, is a one-time payment. No subscription, no sign-up.',
+        a: 'The editor, all notebook templates and fonts are free to use, with a watermark on the page. Downloading PDF, PNG and JPG without the watermark, plus your own font and notebook photo, comes with a 20-page pack (US$1.99) or the monthly plan (US$2.99, unlimited). No sign-up.',
       },
       {
         q: 'How do I convert typed text to handwriting and export it to PDF?',
@@ -68,7 +68,7 @@ export const SEO_CONTENT = {
       },
       {
         q: 'Can I use my own handwriting font?',
-        a: 'Yes, with the one-time premium: upload a TTF, OTF or WOFF font file and a photo of your own notebook page.',
+        a: 'Yes, with a page pack or the monthly plan: upload a TTF, OTF or WOFF font file and a photo of your own notebook page.',
       },
       {
         q: 'Is my text uploaded to a server?',

@@ -1,4 +1,4 @@
-import { PADDLE_CLIENT_TOKEN, PADDLE_ENV, PADDLE_PRICE_ID } from './config';
+import { PADDLE_CLIENT_TOKEN, PADDLE_ENV } from './config';
 import { loadScriptOnce } from '../utils/ads';
 
 /**
@@ -23,7 +23,7 @@ function handleEvent(event) {
   }
 }
 
-export async function openPaddleCheckout({ locale = 'ru' } = {}) {
+export async function openPaddleCheckout({ priceId, locale = 'ru' } = {}) {
   await loadScriptOnce('https://cdn.paddle.com/paddle/v2/paddle.js');
   const Paddle = window.Paddle;
   if (!Paddle) throw new Error('Paddle.js not available');
@@ -35,7 +35,7 @@ export async function openPaddleCheckout({ locale = 'ru' } = {}) {
   return new Promise((resolve) => {
     pending = { resolve };
     Paddle.Checkout.open({
-      items: [{ priceId: PADDLE_PRICE_ID, quantity: 1 }],
+      items: [{ priceId, quantity: 1 }],
       settings: { displayMode: 'overlay', locale, theme: 'light' },
     });
   });
