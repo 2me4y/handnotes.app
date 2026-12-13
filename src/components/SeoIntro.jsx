@@ -1,5 +1,5 @@
 import React from 'react';
-import { legalLinksFor } from '../content/legal';
+import { CONTACT_EMAIL, legalLinksFor } from '../content/legal';
 
 /**
  * "About this tool" section below the full-screen editor: the page H1, how-to blocks,
@@ -72,6 +72,7 @@ export default function SeoIntro({ content }) {
           {legalLinksFor(content.otherLang.hreflang === 'en' ? 'ru' : 'en').map((l) => (
             <a key={l.href} href={l.href}>{l.label}</a>
           ))}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           <span>© handnotes.app</span>
         </nav>
       </div>

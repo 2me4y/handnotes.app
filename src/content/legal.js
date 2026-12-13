@@ -15,3 +15,5 @@ export const LEGAL_LINKS = {
 };
 
 export const legalLinksFor = (lang) => LEGAL_LINKS[lang] || LEGAL_LINKS.ru;
+
+export const CONTACT_EMAIL = 'support@handnotes.app';
