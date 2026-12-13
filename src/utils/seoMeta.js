@@ -11,7 +11,7 @@ export const SEO_META = {
     ogLocaleAlternate: 'en_US',
   },
   en: {
-    title: 'Text to Handwriting Generator with PDF Export — handnotes.app',
+    title: 'Text to Handwriting Converter with PDF Export — handnotes.app',
     description:
       'Turn typed text into realistic handwritten notebook pages. Lined or grid paper, 9 handwriting fonts, multi-page PDF export. Try it with no sign-up.',
     ogLocale: 'en_US',

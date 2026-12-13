@@ -402,12 +402,12 @@ export const LANDINGS = [
     lang: 'en',
     presetId: 'builtin_english_notes',
     navLabel: 'Handwriting on lined paper',
-    metaTitle: 'Handwriting on Lined Paper Generator with PDF — handnotes.app',
+    metaTitle: 'Text to Handwriting on Lined Paper, PDF Export — handnotes.app',
     metaDescription:
       'Turn typed text into realistic handwriting on lined notebook paper. 9 handwriting fonts, ink colours, multi-page PDF export. Try it with no sign-up.',
-    title: 'Handwriting on lined paper generator',
+    title: 'Text to handwriting on lined paper',
     intro:
-      'Paste any text and handnotes.app writes it by hand on ruled notebook paper with a margin line. ' +
+      'Paste your text and handnotes.app sets it in handwriting fonts on ruled notebook paper with a margin line (no AI involved). ' +
       'Long text flows onto as many pages as needed, and the whole document downloads as a single PDF ' +
       'or as PNG and JPG images.',
     blocks: [

@@ -12,7 +12,7 @@ export const SEO_CONTENT = {
       'handnotes.app переводит печатный текст в реалистичный рукописный конспект на тетрадном листе. ' +
       'Вставьте текст, выберите тетрадь в клетку, линейку или разворот, почерк и цвет пасты, ' +
       'затем скачайте многостраничный PDF, PNG или JPG. Настроить лист и увидеть результат можно без регистрации, ' +
-      'а скачивание без водяного знака — по подписке или пакету страниц. Текст обрабатывается прямо в браузере.',
+      'а скачивание без водяного знака — по подписке или пакету страниц. Без ИИ: сервис ничего не генерирует, а только оформляет ваш собственный текст рукописными шрифтами. Текст обрабатывается прямо в браузере.',
     howToTitle: 'Как сделать рукописный конспект',
     steps: [
       'Вставьте свой текст — лекцию, заметки, рецепт или письмо — в поле «Текст конспекта».',
@@ -43,12 +43,13 @@ export const SEO_CONTENT = {
     otherLangHref: '/en/',
   },
   en: {
-    title: 'Text to handwriting generator',
+    title: 'Text to handwriting converter',
     intro:
       'handnotes.app turns typed text into realistic handwritten notebook pages. Paste your text, ' +
       'pick grid, lined or two-page paper, a handwriting font and ink colour, then download a ' +
       'multi-page PDF, PNG or JPG. Editing and previewing need no sign-up; downloading without the watermark needs a ' +
-      'page pack or the monthly plan. Your text stays in your browser.',
+      'page pack or the monthly plan. No AI: nothing is generated, your own text is set in handwriting fonts. ' +
+      'Your text stays in your browser.',
     howToTitle: 'How to convert text to handwriting',
     steps: [
       'Paste your own text — lecture notes, a letter, a recipe or a journal entry — into the “Notes Content” field.',

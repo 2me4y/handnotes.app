@@ -19,7 +19,7 @@ const UI = {
   en: {
     faqTitle: 'Frequently asked questions',
     linksTitle: 'Templates',
-    home: 'Text to handwriting generator',
+    home: 'Text to handwriting converter',
     otherLang: { href: '/', label: 'Русская версия', hreflang: 'ru' },
   },
 };
