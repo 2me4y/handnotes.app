@@ -73,6 +73,8 @@ function faqJsonLd(faq, lang) {
   return JSON.stringify(data, null, 2);
 }
 
+// `replacement` must be a function: page text contains "$1", "$2" (prices like US$1.99),
+// which a replacement *string* would treat as capture-group references.
 function replaceOrFail(html, pattern, replacement, what) {
   if (!pattern.test(html)) throw new Error(`build-pages: could not find ${what}`);
   return html.replace(pattern, replacement);
@@ -82,13 +84,13 @@ function withContent(html, content, lang) {
   html = replaceOrFail(
     html,
     /(<div id="root">\s*<main[^>]*>)[\s\S]*?(\n\s*<\/main>\s*<\/div>)/,
-    `$1\n${renderContent(content)}$2`,
+    (_, open, close) => `${open}\n${renderContent(content)}${close}`,
     'pre-rendered <main> inside #root'
   );
   html = replaceOrFail(
     html,
     /(<script type="application\/ld\+json">)\s*\{\s*"@context": "https:\/\/schema\.org",\s*"@type": "FAQPage"[\s\S]*?(<\/script>)/,
-    `$1\n${faqJsonLd(content.faq, lang)}\n    $2`,
+    (_, open, close) => `${open}\n${faqJsonLd(content.faq, lang)}\n    ${close}`,
     'FAQPage JSON-LD'
   );
   return html;
@@ -96,7 +98,7 @@ function withContent(html, content, lang) {
 
 function setMeta(html, attr, key, value) {
   const re = new RegExp(`(<meta ${attr}="${key.replace(/[:]/g, '\\:')}" content=")[^"]*(")`);
-  return replaceOrFail(html, re, `$1${esc(value)}$2`, `meta ${key}`);
+  return replaceOrFail(html, re, (_, open, close) => `${open}${esc(value)}${close}`, `meta ${key}`);
 }
 
 // 1. Language home pages
@@ -112,7 +114,7 @@ for (const [lang, home] of Object.entries(HOMES)) {
 for (const l of LANDINGS) {
   const url = SITE_URL + l.path;
   let html = withContent(homeHtml[l.lang], getPageContent(l.path, l.lang), l.lang);
-  html = replaceOrFail(html, /<title>[^<]*<\/title>/, `<title>${esc(l.metaTitle)}</title>`, '<title>');
+  html = replaceOrFail(html, /<title>[^<]*<\/title>/, () => `<title>${esc(l.metaTitle)}</title>`, '<title>');
   html = setMeta(html, 'name', 'description', l.metaDescription);
   html = setMeta(html, 'property', 'og:title', l.metaTitle);
   html = setMeta(html, 'property', 'og:description', l.metaDescription);
@@ -120,11 +122,11 @@ for (const l of LANDINGS) {
   html = setMeta(html, 'name', 'twitter:title', l.metaTitle);
   html = setMeta(html, 'name', 'twitter:description', l.metaDescription);
   html = setMeta(html, 'name', 'twitter:url', url);
-  html = replaceOrFail(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`, 'canonical');
+  html = replaceOrFail(html, /<link rel="canonical" href="[^"]*" \/>/, () => `<link rel="canonical" href="${url}" />`, 'canonical');
   // Landings have no translated twin: drop the hreflang set copied from the home page
   html = html.replace(/\n\s*<!-- Canonical & language alternates[^\n]*-->/, '\n    <!-- Canonical -->');
   html = html.replace(/\n\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '');
-  html = html.replace('<!doctype html>', `<!doctype html>\n${GENERATED_NOTE}`);
+  html = html.replace('<!doctype html>', () => `<!doctype html>\n${GENERATED_NOTE}`);
 
   const out = join(ROOT, l.path, 'index.html');
   mkdirSync(dirname(out), { recursive: true });
