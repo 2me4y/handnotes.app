@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, CreditCard, Download, KeyRound, Loader2, Mail, X } from 'lucide-react';
 import { usePremium } from './context';
-import { BOOSTY_URL, PRICE_LABEL } from './config';
+import { BOOSTY_URL, PADDLE_ENABLED, PRICE_LABEL } from './config';
 import { openPaddleCheckout } from './paddle';
 
 const TEXT = {
@@ -24,6 +24,9 @@ const TEXT = {
     russiaHint: 'Карты «Мир» и СБП через Boosty',
     boostyStep1: 'Оформите подписку на Boosty: в посте для подписчиков будет код.',
     boostyOpen: 'Открыть Boosty',
+    boostyPay: 'Оплатить на Boosty',
+    boostyPayHint: 'Банковская карта или СБП',
+    boostyOnly: '1. Купите пост на Boosty — внутри будет код.\n2. Вставьте код сюда.',
     boostyCode: 'Код с Boosty',
     restore: 'Уже оплачивали? Восстановить по e-mail',
     email: 'E-mail, указанный при оплате',
@@ -61,6 +64,9 @@ const TEXT = {
     russiaHint: 'Mir cards and SBP via Boosty',
     boostyStep1: 'Subscribe on Boosty: the subscriber-only post contains a code.',
     boostyOpen: 'Open Boosty',
+    boostyPay: 'Pay on Boosty',
+    boostyPayHint: 'Bank card',
+    boostyOnly: '1. Buy the post on Boosty — it contains a code.\n2. Paste the code here.',
     boostyCode: 'Code from Boosty',
     restore: 'Already paid? Restore by e-mail',
     email: 'E-mail used at checkout',
@@ -165,13 +171,40 @@ function PaywallDialog({ lang, reason }) {
             </ul>
             <p className="paywall-once">{t.once}</p>
 
-            <button className="cta-btn paywall-pay" onClick={handlePay} disabled={busy}>
-              {busy ? <Loader2 size={17} className="spin" /> : <CreditCard size={17} />}
-              <span>{busy ? t.verifying : t.pay}</span>
-            </button>
-            <div className="paywall-hint">{t.payHint}</div>
+            {PADDLE_ENABLED ? (
+              <>
+                <button className="cta-btn paywall-pay" onClick={handlePay} disabled={busy}>
+                  {busy ? <Loader2 size={17} className="spin" /> : <CreditCard size={17} />}
+                  <span>{busy ? t.verifying : t.pay}</span>
+                </button>
+                <div className="paywall-hint">{t.payHint}</div>
+              </>
+            ) : (
+              <>
+                <p className="paywall-steps">{t.boostyOnly}</p>
+                <a className="cta-btn paywall-pay" href={BOOSTY_URL} target="_blank" rel="noopener noreferrer">
+                  <CreditCard size={17} />
+                  <span>{t.boostyPay}</span>
+                </a>
+                <div className="paywall-hint">{t.boostyPayHint}</div>
+                <form
+                  className="paywall-inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (code.trim()) run(() => unlockWithBoostyCode(code));
+                  }}
+                >
+                  <label className="sr-only" htmlFor="paywall-code">{t.boostyCode}</label>
+                  <KeyRound size={16} aria-hidden="true" />
+                  <input id="paywall-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.boostyCode} autoComplete="off" />
+                  <button type="submit" className="secondary-btn" disabled={busy}>
+                    {busy ? <Loader2 size={15} className="spin" /> : t.apply}
+                  </button>
+                </form>
+              </>
+            )}
 
-            {BOOSTY_URL && (
+            {PADDLE_ENABLED && BOOSTY_URL && (
               <div className="paywall-section">
                 <button
                   className="paywall-link-btn"
@@ -204,6 +237,7 @@ function PaywallDialog({ lang, reason }) {
               </div>
             )}
 
+            {PADDLE_ENABLED && (
             <div className="paywall-section">
               <button
                 className="paywall-link-btn paywall-restore"
@@ -227,6 +261,7 @@ function PaywallDialog({ lang, reason }) {
                 </form>
               )}
             </div>
+            )}
 
             {error && (
               <p className="paywall-error" role="alert">
