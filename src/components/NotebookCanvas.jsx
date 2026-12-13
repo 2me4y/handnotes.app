@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drawPaperBackground, drawGuideOverlay } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
+import { drawWatermark } from '../premium/watermark';
 import {
   createDefaultMesh,
   getLineAnchors,
@@ -31,6 +32,7 @@ import {
 import { TRANSLATIONS, formatBlockName } from '../utils/i18n';
 
 export default function NotebookCanvas({
+  watermark = false,
   config,
   setConfig,
   pageLines,
@@ -165,7 +167,10 @@ export default function NotebookCanvas({
         columnGap: activeBlock.columnGap ?? config.columnGap,
       });
     }
-  }, [config, textBlocks, pageLines, currentPage, loadedImage, showGuides, activeBlock]);
+
+    // 4. Watermark for free users (removed after payment)
+    if (watermark) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
+  }, [config, textBlocks, pageLines, currentPage, loadedImage, showGuides, activeBlock, watermark]);
 
   // Scaled dimensions for preview
   const previewWidth = config.canvasWidth * zoom;

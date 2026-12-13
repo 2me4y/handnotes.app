@@ -36,7 +36,6 @@ export default function ExportTab({
           </button>
 
           <div className="sidebar-download-features">
-            <div className="feature-item">✓ {t.summaryBadgeFree || '100% Бесплатно без водяных знаков'}</div>
             <div className="feature-item">✓ {t.exportPdfBadge || 'Многостраничный PDF'}</div>
             <div className="feature-item">✓ {t.exportPngBadge || 'HD PNG и JPG'}</div>
           </div>

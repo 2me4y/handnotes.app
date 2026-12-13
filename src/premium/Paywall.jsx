@@ -1,0 +1,241 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, CreditCard, Download, KeyRound, Loader2, Mail, X } from 'lucide-react';
+import { usePremium } from './context';
+import { BOOSTY_URL, PRICE_LABEL } from './config';
+import { openPaddleCheckout } from './paddle';
+
+const TEXT = {
+  ru: {
+    titles: {
+      download: 'Скачайте конспект без водяного знака',
+      font: 'Свой почерк доступен в премиуме',
+      photo: 'Фото своей тетради доступно в премиуме',
+    },
+    lead: 'Разовая оплата открывает всё сразу:',
+    benefits: [
+      'Скачивание PDF, PNG, JPG и печать без водяного знака',
+      'Загрузка своего шрифта (своего почерка)',
+      'Фото своей тетради в качестве фона',
+    ],
+    once: 'Платёж один раз, без подписки.',
+    pay: 'Оплатить картой или PayPal',
+    payHint: 'Visa, Mastercard, PayPal',
+    russia: 'Оплатить из России',
+    russiaHint: 'Карты «Мир» и СБП через Boosty',
+    boostyStep1: 'Оформите подписку на Boosty: в посте для подписчиков будет код.',
+    boostyOpen: 'Открыть Boosty',
+    boostyCode: 'Код с Boosty',
+    restore: 'Уже оплачивали? Восстановить по e-mail',
+    email: 'E-mail, указанный при оплате',
+    apply: 'Применить',
+    restoreBtn: 'Восстановить',
+    verifying: 'Проверяем оплату…',
+    done: 'Готово! Водяной знак убран, скачивание открыто.',
+    continue: 'Продолжить',
+    close: 'Закрыть',
+    errors: {
+      not_paid: 'Оплата пока не подтверждена. Подождите минуту и попробуйте восстановить покупку по e-mail.',
+      not_found: 'Покупка с этим e-mail не найдена.',
+      bad_code: 'Код не подходит. Проверьте актуальный код в посте на Boosty.',
+      network: 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.',
+      checkout: 'Не удалось открыть оплату. Отключите блокировщик рекламы и попробуйте ещё раз.',
+      default: 'Что-то пошло не так. Попробуйте ещё раз.',
+    },
+  },
+  en: {
+    titles: {
+      download: 'Download your notes without the watermark',
+      font: 'Your own handwriting font is a premium feature',
+      photo: 'Your own notebook photo is a premium feature',
+    },
+    lead: 'A one-time payment unlocks everything:',
+    benefits: [
+      'PDF, PNG, JPG downloads and printing without watermark',
+      'Upload your own font (your handwriting)',
+      'Your own notebook photo as the page background',
+    ],
+    once: 'Pay once, no subscription.',
+    pay: 'Pay with card or PayPal',
+    payHint: 'Visa, Mastercard, PayPal',
+    russia: 'Pay from Russia',
+    russiaHint: 'Mir cards and SBP via Boosty',
+    boostyStep1: 'Subscribe on Boosty: the subscriber-only post contains a code.',
+    boostyOpen: 'Open Boosty',
+    boostyCode: 'Code from Boosty',
+    restore: 'Already paid? Restore by e-mail',
+    email: 'E-mail used at checkout',
+    apply: 'Apply',
+    restoreBtn: 'Restore',
+    verifying: 'Checking your payment…',
+    done: 'Done! The watermark is gone and downloads are unlocked.',
+    continue: 'Continue',
+    close: 'Close',
+    errors: {
+      not_paid: 'Payment is not confirmed yet. Wait a minute and restore your purchase by e-mail.',
+      not_found: 'No purchase found for this e-mail.',
+      bad_code: 'This code does not work. Check the current code in the Boosty post.',
+      network: 'Cannot reach the server. Check your connection and try again.',
+      checkout: 'Could not open the checkout. Disable your ad blocker and try again.',
+      default: 'Something went wrong. Please try again.',
+    },
+  },
+};
+
+export default function Paywall({ lang = 'ru' }) {
+  const { paywall } = usePremium();
+  // Mounted fresh on every open, so its form state always starts clean
+  return paywall.open ? <PaywallDialog lang={lang} reason={paywall.reason} /> : null;
+}
+
+function PaywallDialog({ lang, reason }) {
+  const { closePaywall, isPremium, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode } = usePremium();
+  const t = TEXT[lang] || TEXT.ru;
+  const [panel, setPanel] = useState(null); // 'boosty' | 'restore' | null
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector('button.paywall-pay, .paywall-success button')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') closePaywall();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closePaywall]);
+
+  const showError = (key) => setError(t.errors[key] || t.errors.default);
+
+  const run = async (fn) => {
+    setBusy(true);
+    setError('');
+    const res = await fn();
+    setBusy(false);
+    if (res?.ok) setSuccess(true);
+    else if (res?.error) showError(res.error);
+  };
+
+  const handlePay = () =>
+    run(async () => {
+      let transactionId;
+      try {
+        transactionId = await openPaddleCheckout({ locale: lang });
+      } catch {
+        return { ok: false, error: 'checkout' };
+      }
+      if (!transactionId) return null; // closed without paying
+      return unlockWithTransaction(transactionId);
+    });
+
+  const title = t.titles[reason] || t.titles.download;
+
+  return (
+    <div className="paywall-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closePaywall()}>
+      <div className="paywall" role="dialog" aria-modal="true" aria-labelledby="paywall-title" ref={dialogRef}>
+        <button className="icon-btn paywall-close" onClick={closePaywall} aria-label={t.close} title={t.close}>
+          <X size={18} />
+        </button>
+
+        {success || isPremium ? (
+          <div className="paywall-success">
+            <div className="paywall-success-icon">
+              <Check size={26} />
+            </div>
+            <p>{t.done}</p>
+            <button className="cta-btn" onClick={closePaywall}>
+              <Download size={16} />
+              <span>{t.continue}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <h2 id="paywall-title" className="paywall-title">{title}</h2>
+            {PRICE_LABEL && <div className="paywall-price">{PRICE_LABEL}</div>}
+            <p className="paywall-lead">{t.lead}</p>
+            <ul className="paywall-benefits">
+              {t.benefits.map((b) => (
+                <li key={b}>
+                  <Check size={16} />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="paywall-once">{t.once}</p>
+
+            <button className="cta-btn paywall-pay" onClick={handlePay} disabled={busy}>
+              {busy ? <Loader2 size={17} className="spin" /> : <CreditCard size={17} />}
+              <span>{busy ? t.verifying : t.pay}</span>
+            </button>
+            <div className="paywall-hint">{t.payHint}</div>
+
+            {BOOSTY_URL && (
+              <div className="paywall-section">
+                <button
+                  className="paywall-link-btn"
+                  onClick={() => setPanel(panel === 'boosty' ? null : 'boosty')}
+                  aria-expanded={panel === 'boosty'}
+                >
+                  <span>{t.russia}</span>
+                  <small>{t.russiaHint}</small>
+                </button>
+                {panel === 'boosty' && (
+                  <div className="paywall-panel">
+                    <p>{t.boostyStep1}</p>
+                    <a className="secondary-btn paywall-boosty-link" href={BOOSTY_URL} target="_blank" rel="noopener noreferrer">
+                      {t.boostyOpen}
+                    </a>
+                    <form
+                      className="paywall-inline-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (code.trim()) run(() => unlockWithBoostyCode(code));
+                      }}
+                    >
+                      <label className="sr-only" htmlFor="paywall-code">{t.boostyCode}</label>
+                      <KeyRound size={16} aria-hidden="true" />
+                      <input id="paywall-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.boostyCode} autoComplete="off" />
+                      <button type="submit" className="secondary-btn" disabled={busy}>{t.apply}</button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="paywall-section">
+              <button
+                className="paywall-link-btn paywall-restore"
+                onClick={() => setPanel(panel === 'restore' ? null : 'restore')}
+                aria-expanded={panel === 'restore'}
+              >
+                <span>{t.restore}</span>
+              </button>
+              {panel === 'restore' && (
+                <form
+                  className="paywall-inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (email.trim()) run(() => restoreByEmail(email));
+                  }}
+                >
+                  <label className="sr-only" htmlFor="paywall-email">{t.email}</label>
+                  <Mail size={16} aria-hidden="true" />
+                  <input id="paywall-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} autoComplete="email" />
+                  <button type="submit" className="secondary-btn" disabled={busy}>{t.restoreBtn}</button>
+                </form>
+              )}
+            </div>
+
+            {error && (
+              <p className="paywall-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

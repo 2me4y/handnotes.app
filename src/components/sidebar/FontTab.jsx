@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { loadAllHandwritingFonts } from '../../utils/fontLoader';
+import { usePremium } from '../../premium/context';
+import PremiumBadge from '../../premium/PremiumBadge';
 import {
   RotateCcw,
   Sparkles,
@@ -11,6 +13,7 @@ import {
 import { DEFAULT_FONTS, INK_COLORS } from '../../utils/constants';
 
 export default function FontTab({
+  lang,
   config,
   userFonts,
   onRemoveUserFont,
@@ -19,6 +22,7 @@ export default function FontTab({
   updateConfig,
   handleFontFile,
 }) {
+  const { isPremium, requirePremium } = usePremium();
   // The picker shows every font in its own typeface, so fetch them all when it opens
   useEffect(() => {
     loadAllHandwritingFonts();
@@ -34,7 +38,11 @@ export default function FontTab({
         <div className="control-group custom-font-box">
           <div className="group-title-row">
             <label className="group-label">{t.customFontTitle || 'Свой рукописный шрифт'}</label>
-            <span className="badge-small">{t.customFontFormats || '.ttf, .otf, .woff'}</span>
+            {isPremium ? (
+              <span className="badge-small">{t.customFontFormats || '.ttf, .otf, .woff'}</span>
+            ) : (
+              <PremiumBadge lang={lang} />
+            )}
           </div>
           <input
             type="file"
@@ -45,7 +53,7 @@ export default function FontTab({
           />
           <button
             className="upload-box-btn"
-            onClick={() => fontInputRef.current?.click()}
+            onClick={() => requirePremium('font') && fontInputRef.current?.click()}
           >
             <FolderUp size={18} />
             <span>{t.uploadFontFromPc || 'Загрузить свой шрифт с компьютера'}</span>

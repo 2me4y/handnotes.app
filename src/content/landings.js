@@ -23,9 +23,9 @@ export const LANDINGS = [
     lang: 'ru',
     presetId: 'builtin_school_copybook',
     navLabel: 'Прописи онлайн',
-    metaTitle: 'Генератор прописей онлайн бесплатно: косая линейка — handnotes.app',
+    metaTitle: 'Генератор прописей онлайн: косая линейка — handnotes.app',
     metaDescription:
-      'Сделайте прописи онлайн: текст ложится на тетрадь в косую линейку каллиграфическим почерком. Экспорт в PDF и печать на A4. Бесплатно, без регистрации.',
+      'Сделайте прописи онлайн: текст ложится на тетрадь в косую линейку каллиграфическим почерком. Экспорт в PDF и печать на A4, без регистрации.',
     title: 'Генератор прописей онлайн',
     intro:
       'Прописи для первого и второго класса можно собрать за пару минут: впишите буквы, слоги или слова, ' +
@@ -72,7 +72,7 @@ export const LANDINGS = [
       },
       {
         q: 'Сколько стоит генератор прописей?',
-        a: 'Нисколько. Создание, скачивание PDF и печать бесплатны, регистрация не нужна.',
+        a: 'Составить и посмотреть прописи можно бесплатно. Скачать PDF без водяного знака и распечатать можно после разовой оплаты, без подписки и регистрации.',
       },
     ],
   },
@@ -84,7 +84,7 @@ export const LANDINGS = [
     navLabel: 'Тетрадь в клетку',
     metaTitle: 'Конспект в тетради в клетку онлайн: текст от руки — handnotes.app',
     metaDescription:
-      'Превратите печатный текст в рукописный конспект на листе в клетку с красными полями. Формулы, решения, задачи. Скачивание в PDF бесплатно.',
+      'Превратите печатный текст в рукописный конспект на листе в клетку с красными полями. Формулы, решения, задачи. Экспорт в PDF и PNG.',
     title: 'Конспект в тетради в клетку онлайн',
     intro:
       'Тетрадь в клетку нужна для математики, физики, химии и любых предметов с формулами. ' +
@@ -131,7 +131,7 @@ export const LANDINGS = [
       },
       {
         q: 'Можно ли использовать фото своей тетради?',
-        a: 'Да. Загрузите фото на вкладке «Тетрадь»: яркость, контраст, поворот и масштаб фото настраиваются, а текст ляжет поверх настоящей бумаги.',
+        a: 'Да, в премиуме. Загрузите фото на вкладке «Тетрадь»: яркость, контраст, поворот и масштаб фото настраиваются, а текст ляжет поверх настоящей бумаги.',
       },
     ],
   },
@@ -143,7 +143,7 @@ export const LANDINGS = [
     navLabel: 'Тетрадь в линейку',
     metaTitle: 'Текст от руки в тетради в линейку онлайн — handnotes.app',
     metaDescription:
-      'Перепишите сочинение, изложение или конспект от руки на тетрадный лист в линейку с полями. 9 почерков с кириллицей, экспорт в PDF. Бесплатно.',
+      'Перепишите сочинение, изложение или конспект от руки на тетрадный лист в линейку с полями. 9 почерков с кириллицей, экспорт в PDF.',
     title: 'Рукописный текст в тетради в линейку',
     intro:
       'Тетрадь в линейку подходит для сочинений, изложений, диктантов, литературы и иностранных языков. ' +
@@ -211,7 +211,7 @@ export const LANDINGS = [
     navLabel: 'Лабораторная работа',
     metaTitle: 'Лабораторная работа от руки онлайн: оформление — handnotes.app',
     metaDescription:
-      'Оформите лабораторную работу рукописным текстом: цель, ход работы, расчёты, погрешности и вывод на листе в клетку. PDF бесплатно, без регистрации.',
+      'Оформите лабораторную работу рукописным текстом: цель, ход работы, расчёты, погрешности и вывод на листе в клетку. Экспорт в PDF без регистрации.',
     title: 'Оформление лабораторной работы от руки',
     intro:
       'Многие преподаватели принимают лабораторные работы только в рукописном виде. ' +
@@ -269,7 +269,7 @@ export const LANDINGS = [
       },
       {
         q: 'Нужна ли регистрация?',
-        a: 'Нет. Редактор работает сразу, без аккаунта, а PDF скачивается бесплатно.',
+        a: 'Нет. Редактор работает сразу, без аккаунта. Скачивание PDF без водяного знака открывается после разовой оплаты.',
       },
     ],
   },
@@ -281,7 +281,7 @@ export const LANDINGS = [
     navLabel: 'Конспект лекций',
     metaTitle: 'Рукописный конспект лекций онлайн из печатного текста — handnotes.app',
     metaDescription:
-      'Сделайте рукописный конспект лекций из печатного текста: тетрадь в клетку или линейку, разные почерки, многостраничный PDF. Бесплатно и без регистрации.',
+      'Сделайте рукописный конспект лекций из печатного текста: тетрадь в клетку или линейку, разные почерки, многостраничный PDF. Без регистрации.',
     title: 'Рукописный конспект лекций онлайн',
     intro:
       'Когда конспект нужен в рукописном виде, а лекция уже набрана на компьютере, handnotes.app ' +
@@ -366,7 +366,7 @@ export const LANDINGS = [
       {
         heading: 'Свой шрифт',
         paragraphs: [
-          'Если нужного почерка нет, загрузите свой файл шрифта в формате TTF, OTF, WOFF или WOFF2 на вкладке «Шрифт». ' +
+          'Если нужного почерка нет, в премиуме можно загрузить свой файл шрифта в формате TTF, OTF, WOFF или WOFF2 на вкладке «Шрифт». ' +
             'Он подключится только в вашем браузере и будет доступен вместе со встроенными.',
           'Для любого почерка можно менять размер, наклон, межбуквенный интервал, толщину и цвет ручки.',
         ],
@@ -402,9 +402,9 @@ export const LANDINGS = [
     lang: 'en',
     presetId: 'builtin_english_notes',
     navLabel: 'Handwriting on lined paper',
-    metaTitle: 'Handwriting on Lined Paper Generator, Free PDF — handnotes.app',
+    metaTitle: 'Handwriting on Lined Paper Generator with PDF — handnotes.app',
     metaDescription:
-      'Turn typed text into realistic handwriting on lined notebook paper. 9 handwriting fonts, ink colours, multi-page PDF export. Free, no sign-up.',
+      'Turn typed text into realistic handwriting on lined notebook paper. 9 handwriting fonts, ink colours, multi-page PDF export. Try it with no sign-up.',
     title: 'Handwriting on lined paper generator',
     intro:
       'Paste any text and handnotes.app writes it by hand on ruled notebook paper with a margin line. ' +
@@ -425,7 +425,7 @@ export const LANDINGS = [
         heading: 'What you can customise',
         list: 'ul',
         items: [
-          'Nine handwriting fonts, from quick cursive to neat print, plus your own uploaded font.',
+          'Nine handwriting fonts, from quick cursive to neat print, plus your own uploaded font with premium.',
           'Ink colours: blue ballpoint, black gel, purple, red and green, or any custom colour.',
           'Margins, paragraph indent, alignment and several independent text blocks per page.',
           'A natural "living handwriting" effect with uneven lines, slant and pen pressure.',
@@ -443,8 +443,8 @@ export const LANDINGS = [
     ],
     faq: [
       {
-        q: 'Is the lined paper generator free?',
-        a: 'Yes. Writing, PDF export and printing are free, with no sign-up and no watermark.',
+        q: 'How much does it cost?',
+        a: 'Writing and previewing are free. Downloading the PDF or images without the watermark, plus your own font and notebook photo, is a one-time payment with no subscription and no sign-up.',
       },
       {
         q: 'Can I use grid paper instead?',

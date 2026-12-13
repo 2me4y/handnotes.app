@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { PremiumProvider } from './premium/PremiumContext'
 import { getSavedLanguage, LANG_PATHS } from './utils/localeDetector'
 
 // A visitor who explicitly picked English earlier and opens "/" goes to "/en/".
@@ -13,7 +14,9 @@ if (window.location.pathname === '/' && savedLang === 'en') {
 } else {
   createRoot(document.getElementById('root')).render(
     <StrictMode>
-      <App />
+      <PremiumProvider>
+        <App />
+      </PremiumProvider>
     </StrictMode>,
   )
 }

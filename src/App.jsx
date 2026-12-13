@@ -26,6 +26,9 @@ import { getPageLanguage, LANG_PATHS, CANONICAL_URLS } from './utils/localeDetec
 import { SEO_META } from './utils/seoMeta';
 import { trackExport } from './utils/analytics';
 import { loadHandwritingFont } from './utils/fontLoader';
+import { usePremium } from './premium/context';
+import Paywall from './premium/Paywall';
+import { drawWatermark } from './premium/watermark';
 import { storageGet, storageSet, storageRemove } from './utils/storage';
 
 function createInitialBlock(initialText, initialConfig, lang = 'ru') {
@@ -89,6 +92,9 @@ export default function App() {
   const [currentView, setCurrentView] = useState('editor');
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
+
+  // Free users see a watermark and must pay to download (see src/premium)
+  const { isPremium, requirePremium } = usePremium();
 
   // Visible "about" text for the current URL: a search landing page ("/propisi/" ...) or
   // the language home page. Recomputed after an in-app language switch changes the path.
@@ -558,6 +564,7 @@ export default function App() {
 
   // Upload custom font file (.ttf, .otf, .woff, .woff2)
   const handleUploadFont = async (file) => {
+    if (!requirePremium('font')) return;
     try {
       const buffer = await file.arrayBuffer();
       const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_\u0400-\u04FF]/g, '_');
@@ -589,6 +596,7 @@ export default function App() {
 
   // Upload custom notebook image with automatic aspect ratio detection (1 page vs 2-page spread)
   const handleUploadPhoto = (file) => {
+    if (!requirePremium('photo')) return;
     const reader = new FileReader();
     reader.onload = (e) => {
       const dataUrl = e.target.result;
@@ -742,36 +750,44 @@ export default function App() {
         drawTextPage(ctx, linesForPage, { ...config, ...block }, pageIdx);
       }
     });
+    // 3. Watermark for free users (exports are also gated below; this is a second line)
+    if (!isPremium) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
+  };
+
+  // Render one page to an off-screen canvas. Works from both the editor and the download
+  // screen (the editor canvas is not mounted there, which broke PNG/JPG downloads).
+  const renderPageToCanvas = (pageIdx) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = config.canvasWidth;
+    canvas.height = config.canvasHeight;
+    renderPageToContext(canvas.getContext('2d'), pageIdx);
+    return canvas;
+  };
+
+  const downloadDataUrl = (dataUrl, filename) => {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.click();
   };
 
   // Export current page as PNG
   const handleExportPNG = () => {
+    if (!requirePremium('download')) return;
     trackExport('png', { page: currentPage + 1, totalPages });
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const dataUrl = canvas.toDataURL('image/png', 1.0);
-    const link = document.createElement('a');
-    link.download = `konspekt-page-${currentPage + 1}.png`;
-    link.href = dataUrl;
-    link.click();
+    downloadDataUrl(renderPageToCanvas(currentPage).toDataURL('image/png'), `konspekt-page-${currentPage + 1}.png`);
   };
 
   // Export current page as JPG
   const handleExportJPG = () => {
+    if (!requirePremium('download')) return;
     trackExport('jpg', { page: currentPage + 1, totalPages });
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
-    const link = document.createElement('a');
-    link.download = `konspekt-page-${currentPage + 1}.jpg`;
-    link.href = dataUrl;
-    link.click();
+    downloadDataUrl(renderPageToCanvas(currentPage).toDataURL('image/jpeg', 0.95), `konspekt-page-${currentPage + 1}.jpg`);
   };
 
   // Export all pages as PDF
   const handleExportPDF = async () => {
+    if (!requirePremium('download')) return;
     trackExport('pdf', { totalPages });
     try {
       const isLandscape = config.canvasWidth > config.canvasHeight;
@@ -814,6 +830,7 @@ export default function App() {
 
   // Print current page
   const handlePrint = () => {
+    if (!requirePremium('download')) return;
     trackExport('print', { page: currentPage + 1, totalPages });
     window.print();
   };
@@ -847,8 +864,11 @@ export default function App() {
 
   if (currentView === 'download') {
     return (
+      <>
       <Suspense fallback={<div className="download-loading" aria-busy="true" />}>
       <DownloadPage
+        isPremium={isPremium}
+        onRequestUnlock={() => requirePremium('download')}
         onBackToEditor={() => setCurrentView('editor')}
         config={config}
         textBlocksWithLayout={textBlocksWithLayout}
@@ -868,6 +888,8 @@ export default function App() {
         t={t}
       />
       </Suspense>
+      <Paywall lang={lang} />
+      </>
     );
   }
 
@@ -934,6 +956,7 @@ export default function App() {
         />
 
         <NotebookCanvas
+          watermark={!isPremium}
           config={config}
           setConfig={handleUpdateConfig}
           textBlocks={textBlocksWithLayout}
@@ -988,6 +1011,7 @@ export default function App() {
 
     {/* Below the full-screen editor: H1, how-to and FAQ (reached by scrolling the page) */}
     <SeoIntro content={pageContent} />
+    <Paywall lang={lang} />
     </>
   );
 }

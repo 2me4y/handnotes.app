@@ -20,8 +20,12 @@ import { BrandMark } from './Header';
 import { isAdSlotEnabled } from '../utils/ads';
 import { drawPaperBackground } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
+import { drawWatermark } from '../premium/watermark';
+import { PRICE_LABEL } from '../premium/config';
 
 export default function DownloadPage({
+  isPremium = true,
+  onRequestUnlock,
   onBackToEditor,
   config,
   textBlocksWithLayout,
@@ -82,7 +86,10 @@ export default function DownloadPage({
         drawTextPage(ctx, lines, { ...config, ...block }, currentPage);
       }
     });
-  }, [config, textBlocksWithLayout, currentPage, loadedImage]);
+
+    // 3. Watermark until the user pays
+    if (!isPremium) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
+  }, [config, textBlocksWithLayout, currentPage, loadedImage, isPremium]);
 
   const handlePdfClick = async () => {
     setIsExportingPdf(true);
@@ -203,10 +210,12 @@ export default function DownloadPage({
                 {config.fontFamily}
               </span>
             </div>
-            <div className="doc-pill guarantee">
-              <CheckCircle size={14} />
-              <span>{t.freeGuarantee || '100% Бесплатно • Без водяных знаков'}</span>
-            </div>
+            {isPremium && (
+              <div className="doc-pill guarantee">
+                <CheckCircle size={14} />
+                <span>{lang === 'en' ? 'No watermark • High resolution' : 'Без водяного знака • Высокое разрешение'}</span>
+              </div>
+            )}
           </div>
 
           {/* Interactive Page Preview Card */}
@@ -284,6 +293,27 @@ export default function DownloadPage({
               </div>
             </div>
           </div>
+
+          {/* Free users: one clear call to action before the download options */}
+          {!isPremium && (
+            <div className="unlock-banner">
+              <div className="unlock-banner-text">
+                <h3>{lang === 'en' ? 'Remove the watermark and download' : 'Уберите водяной знак и скачайте'}</h3>
+                <p>
+                  {lang === 'en'
+                    ? 'One-time payment: PDF, PNG, JPG and printing without watermark, plus your own font and notebook photo.'
+                    : 'Разовая оплата: PDF, PNG, JPG и печать без водяного знака, а также свой шрифт и фото своей тетради.'}
+                </p>
+              </div>
+              <button className="cta-btn unlock-banner-btn" onClick={onRequestUnlock}>
+                <Download size={17} />
+                <span>
+                  {lang === 'en' ? 'Pay and download' : 'Оплатить и скачать'}
+                  {PRICE_LABEL ? ` · ${PRICE_LABEL}` : ''}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Action Download Cards Grid */}
           <div className="download-actions-grid">

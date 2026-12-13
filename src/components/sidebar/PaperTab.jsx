@@ -1,4 +1,6 @@
 import React from 'react';
+import { usePremium } from '../../premium/context';
+import PremiumBadge from '../../premium/PremiumBadge';
 import {
   Upload,
   RotateCcw,
@@ -6,6 +8,7 @@ import {
 } from 'lucide-react';
 
 export default function PaperTab({
+  lang,
   config,
   customImage,
   onRemovePhoto,
@@ -17,6 +20,8 @@ export default function PaperTab({
   updateConfig,
   handlePhotoFile,
 }) {
+  const { isPremium, requirePremium } = usePremium();
+  const pickPhoto = () => requirePremium('photo') && photoInputRef.current?.click();
   return (
       <div className="tab-pane">
         <div className="pane-header">
@@ -43,7 +48,7 @@ export default function PaperTab({
               <div className="photo-actions">
                 <button
                   className="secondary-btn"
-                  onClick={() => photoInputRef.current?.click()}
+                  onClick={pickPhoto}
                 >
                   <Upload size={14} />
                   <span>{t.photoReplace || 'Заменить'}</span>
@@ -61,11 +66,12 @@ export default function PaperTab({
           ) : (
             <div
               className="dropzone-box"
-              onClick={() => photoInputRef.current?.click()}
+              onClick={pickPhoto}
             >
               <Upload size={28} />
               <p className="drop-title">{t.photoDropTitle || 'Нажмите или перетащите фото сюда'}</p>
               <p className="drop-sub">{t.photoDropSub || 'JPG, PNG, WebP (фото настоящего тетрадного листа)'}</p>
+              {!isPremium && <PremiumBadge lang={lang} />}
             </div>
           )}
         </div>
