@@ -311,9 +311,13 @@ export default function DownloadPage({
               <div className="unlock-banner-text">
                 <h3>{lang === 'en' ? 'Remove the watermark and download' : 'Уберите водяной знак и скачайте'}</h3>
                 <p>
-                  {lang === 'en'
-                    ? `Monthly plan for unlimited pages, or a pack of ${PACK_PAGES} pages. Plus your own font and notebook photo.`
-                    : `Подписка на месяц без ограничений или пакет из ${PACK_PAGES} страниц. Плюс свой шрифт и фото своей тетради.`}
+                  {PADDLE_ENABLED
+                    ? lang === 'en'
+                      ? `Monthly plan for unlimited pages, or a pack of ${PACK_PAGES} pages. Plus your own font and notebook photo.`
+                      : `Подписка на месяц без ограничений или пакет из ${PACK_PAGES} страниц. Плюс свой шрифт и фото своей тетради.`
+                    : lang === 'en'
+                      ? 'Monthly subscription: unlimited downloads without the watermark, plus your own font and notebook photo.'
+                      : 'Подписка на месяц: скачивание без водяного знака без ограничений, свой шрифт и фото своей тетради.'}
                 </p>
               </div>
               <button className="cta-btn unlock-banner-btn" onClick={onRequestUnlock}>
