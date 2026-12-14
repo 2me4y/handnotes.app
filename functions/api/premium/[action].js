@@ -17,6 +17,14 @@
  *   POST /api/premium/consume      { token, pages }     -> spends page credits before an export
  *   POST /api/premium/check        { token }            -> alias of status (older clients)
  *
+ * Card payments go through ONE provider, chosen by which API key is set (Dodo wins if both):
+ *   Dodo Payments: hosted checkout. POST /api/premium/checkout { plan: 'sub'|'pack', path } -> { url };
+ *                  after paying, the buyer returns with ?payment_id= / ?subscription_id= and the
+ *                  page calls POST /api/premium/dodo { paymentId | subscriptionId }.
+ *   Paddle:        overlay checkout in the browser, then POST /api/premium/transaction.
+ *
+ * Dodo environment: DODO_API_KEY (secret), DODO_ENV ("test" | "live"), DODO_PRODUCT_SUB, DODO_PRODUCT_PACK, SITE_URL
+ *
  * Environment (Cloudflare Pages -> Settings -> Variables and secrets):
  *   PADDLE_API_KEY      secret  API key with transaction.read, customer.read, subscription.read
  *   PADDLE_PRICE_SUB            pri_... monthly subscription price
@@ -51,6 +59,32 @@ async function paddleGet(env, path) {
   if (!res.ok) return null;
   return res.json();
 }
+
+// --- Dodo Payments ---
+const dodoEnabled = (env) => Boolean(env.DODO_API_KEY);
+
+function dodoBase(env) {
+  if (env.DODO_API_BASE) return env.DODO_API_BASE; // local tests only
+  return env.DODO_ENV === 'live' ? 'https://live.dodopayments.com' : 'https://test.dodopayments.com';
+}
+
+async function dodoFetch(env, path, init = {}) {
+  const res = await fetch(dodoBase(env) + path, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${env.DODO_API_KEY}`,
+      Accept: 'application/json',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+    },
+  });
+  if (!res.ok) {
+    console.log(JSON.stringify({ message: 'dodo_api_error', path, status: res.status }));
+    return null;
+  }
+  return res.json();
+}
+
+const DODO_ID = /^[A-Za-z0-9_-]{4,80}$/;
 
 const hasPrice = (txnOrSub, priceId) =>
   Boolean(priceId) && (txnOrSub?.items || []).some((item) => item?.price?.id === priceId);
@@ -104,8 +138,36 @@ async function setCredits(env, customerId, value) {
   await env.PREMIUM_KV.put(`cred:${customerId}`, String(Math.max(0, value)));
 }
 
+async function addCreditsOnce(env, customerId, marker, qty) {
+  if (!qty || (await env.PREMIUM_KV.get(marker))) return 0;
+  await env.PREMIUM_KV.put(marker, '1');
+  return qty * packPages(env);
+}
+
+/** Dodo: adds credits for every succeeded page-pack payment of this customer not counted yet. */
+async function syncPacksDodo(env, customerId) {
+  if (!env.PREMIUM_KV || !env.DODO_PRODUCT_PACK) return;
+  const list = await dodoFetch(
+    env,
+    `/payments?customer_id=${encodeURIComponent(customerId)}&status=succeeded&product_id=${encodeURIComponent(env.DODO_PRODUCT_PACK)}&page_size=100`
+  );
+  let added = 0;
+  for (const item of list?.items || []) {
+    const marker = `pay:${item.payment_id}`;
+    if (await env.PREMIUM_KV.get(marker)) continue;
+    const detail = await dodoFetch(env, `/payments/${encodeURIComponent(item.payment_id)}`);
+    if (!detail || detail.status !== 'succeeded') continue;
+    const qty = (detail.product_cart || [])
+      .filter((line) => line.product_id === env.DODO_PRODUCT_PACK)
+      .reduce((sum, line) => sum + (line.quantity || 1), 0);
+    added += await addCreditsOnce(env, customerId, marker, qty);
+  }
+  if (added) await setCredits(env, customerId, (await getCredits(env, customerId)) + added);
+}
+
 /** Adds credits for every paid page-pack transaction of this customer not counted yet. */
-async function syncPacks(env, customerId) {
+async function syncPacks(env, customerId, src = 'paddle') {
+  if (src === 'dodo') return syncPacksDodo(env, customerId);
   if (!env.PREMIUM_KV || !env.PADDLE_PRICE_PACK) return;
   const list = await paddleGet(env, `/transactions?customer_id=${customerId}&status=paid,completed&per_page=100`);
   let added = 0;
@@ -120,16 +182,27 @@ async function syncPacks(env, customerId) {
   if (added) await setCredits(env, customerId, (await getCredits(env, customerId)) + added);
 }
 
-async function hasActiveSubscription(env, customerId) {
+async function fetchSubscriptionActive(env, customerId, src) {
+  if (src === 'dodo') {
+    if (!env.DODO_PRODUCT_SUB) return false;
+    const list = await dodoFetch(env, `/subscriptions?customer_id=${encodeURIComponent(customerId)}&status=active&page_size=100`);
+    if (!list) return null;
+    return (list.items || []).some((sub) => sub.product_id === env.DODO_PRODUCT_SUB);
+  }
   if (!env.PADDLE_PRICE_SUB) return false;
+  const list = await paddleGet(env, `/subscriptions?customer_id=${customerId}&status=${SUB_ACTIVE}`);
+  if (!list) return null;
+  return (list.data || []).some((sub) => hasPrice(sub, env.PADDLE_PRICE_SUB));
+}
+
+async function hasActiveSubscription(env, customerId, src = 'paddle') {
   const cacheKey = `sub:${customerId}`;
   if (env.PREMIUM_KV) {
     const cached = await env.PREMIUM_KV.get(cacheKey);
     if (cached !== null) return cached === '1';
   }
-  const list = await paddleGet(env, `/subscriptions?customer_id=${customerId}&status=${SUB_ACTIVE}`);
-  if (!list) return false; // API problem: do not cache
-  const active = (list.data || []).some((sub) => hasPrice(sub, env.PADDLE_PRICE_SUB));
+  const active = await fetchSubscriptionActive(env, customerId, src);
+  if (active === null) return false; // API problem: do not cache
   if (env.PREMIUM_KV) await env.PREMIUM_KV.put(cacheKey, active ? '1' : '0', { expirationTtl: SUB_CACHE_SECONDS });
   return active;
 }
@@ -137,17 +210,20 @@ async function hasActiveSubscription(env, customerId) {
 async function statusFor(env, payload) {
   if (!payload) return null;
   if (payload.src === 'boosty') return { unlimited: boostyCodes(env).includes(payload.id), credits: 0 };
-  if (payload.src === 'paddle' && typeof payload.c === 'string') {
-    const [unlimited, credits] = await Promise.all([hasActiveSubscription(env, payload.c), getCredits(env, payload.c)]);
+  if ((payload.src === 'paddle' || payload.src === 'dodo') && typeof payload.c === 'string') {
+    const [unlimited, credits] = await Promise.all([
+      hasActiveSubscription(env, payload.c, payload.src),
+      getCredits(env, payload.c),
+    ]);
     return { unlimited, credits };
   }
   return null;
 }
 
-async function customerResponse(env, customerId) {
+async function customerResponse(env, customerId, src = 'paddle') {
   if (env.PREMIUM_KV) await env.PREMIUM_KV.delete(`sub:${customerId}`); // fresh subscription status
-  await syncPacks(env, customerId);
-  const payload = { src: 'paddle', c: customerId };
+  await syncPacks(env, customerId, src);
+  const payload = { src, c: customerId };
   const status = await statusFor(env, payload);
   if (!status.unlimited && status.credits <= 0) return json({ ok: false, error: 'used_up', ...status }, 402);
   return json({ ok: true, token: await signToken(env, payload), ...status });
@@ -171,13 +247,56 @@ async function restoreByEmail(env, { email }) {
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
-  const customers = await paddleGet(env, `/customers?email=${encodeURIComponent(email.trim().toLowerCase())}`);
+  const normalized = encodeURIComponent(email.trim().toLowerCase());
   let last = null;
+  if (dodoEnabled(env)) {
+    const list = await dodoFetch(env, `/customers?email=${normalized}&page_size=20`);
+    for (const customer of list?.items || []) {
+      last = await customerResponse(env, customer.customer_id, 'dodo');
+      if (last.status === 200) return last;
+    }
+  }
+  if (!env.PADDLE_API_KEY) return last || json({ ok: false, error: 'not_found' }, 404);
+  const customers = await paddleGet(env, `/customers?email=${normalized}`);
   for (const customer of customers?.data || []) {
     last = await customerResponse(env, customer.id);
     if (last.status === 200) return last;
   }
   return last || json({ ok: false, error: 'not_found' }, 404);
+}
+
+const SITE = (env) => (env.SITE_URL || 'https://handnotes.app').replace(/\/+$/, '');
+
+async function createDodoCheckout(env, { plan, path }) {
+  const productId = plan === 'sub' ? env.DODO_PRODUCT_SUB : plan === 'pack' ? env.DODO_PRODUCT_PACK : '';
+  if (!productId) return json({ ok: false, error: 'bad_request' }, 400);
+  // Only same-site paths, so the return URL cannot be pointed elsewhere
+  const safePath = typeof path === 'string' && /^\/[A-Za-z0-9/_-]{0,80}$/.test(path) ? path : '/';
+  const session = await dodoFetch(env, '/checkouts', {
+    method: 'POST',
+    body: JSON.stringify({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      return_url: `${SITE(env)}${safePath}?dodo_return=1`,
+      metadata: { plan },
+    }),
+  });
+  if (!session?.checkout_url) return json({ ok: false, error: 'server_error' }, 502);
+  return json({ ok: true, url: session.checkout_url });
+}
+
+async function unlockByDodo(env, { paymentId, subscriptionId }) {
+  if (subscriptionId) {
+    if (typeof subscriptionId !== 'string' || !DODO_ID.test(subscriptionId)) return json({ ok: false, error: 'bad_request' }, 400);
+    const sub = await dodoFetch(env, `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    if (!sub || sub.product_id !== env.DODO_PRODUCT_SUB || sub.status !== 'active' || !sub.customer?.customer_id) {
+      return json({ ok: false, error: 'not_paid' }, 402);
+    }
+    return customerResponse(env, sub.customer.customer_id, 'dodo');
+  }
+  if (typeof paymentId !== 'string' || !DODO_ID.test(paymentId)) return json({ ok: false, error: 'bad_request' }, 400);
+  const pay = await dodoFetch(env, `/payments/${encodeURIComponent(paymentId)}`);
+  if (!pay || pay.status !== 'succeeded' || !pay.customer?.customer_id) return json({ ok: false, error: 'not_paid' }, 402);
+  return customerResponse(env, pay.customer.customer_id, 'dodo');
 }
 
 async function unlockByBoostyCode(env, { code }) {
@@ -201,7 +320,7 @@ async function consumePages(env, { token, pages }) {
   const status = await statusFor(env, payload);
   if (!status) return json({ ok: false, error: 'bad_token' }, 403);
   if (status.unlimited) return json({ ok: true, ...status });
-  if (payload.src !== 'paddle' || !env.PREMIUM_KV) return json({ ok: false, error: 'no_credits', ...status }, 402);
+  if ((payload.src !== 'paddle' && payload.src !== 'dodo') || !env.PREMIUM_KV) return json({ ok: false, error: 'no_credits', ...status }, 402);
   if (status.credits < n) return json({ ok: false, error: 'no_credits', ...status }, 402);
   const left = status.credits - n;
   await setCredits(env, payload.c, left);
@@ -210,6 +329,8 @@ async function consumePages(env, { token, pages }) {
 
 const ACTIONS = {
   transaction: unlockByTransaction,
+  checkout: createDodoCheckout,
+  dodo: unlockByDodo,
   restore: restoreByEmail,
   boosty: unlockByBoostyCode,
   status: tokenStatus,
@@ -217,12 +338,18 @@ const ACTIONS = {
   consume: consumePages,
 };
 
-const NEEDS_PADDLE = new Set(['transaction', 'restore']);
+const NEEDS_PADDLE = new Set(['transaction']);
+const NEEDS_DODO = new Set(['checkout', 'dodo']);
 
 export async function onRequestPost({ request, params, env }) {
   const handler = ACTIONS[params.action];
   if (!handler) return json({ ok: false, error: 'not_found' }, 404);
-  if (!env.UNLOCK_SECRET || (NEEDS_PADDLE.has(params.action) && !env.PADDLE_API_KEY)) {
+  if (
+    !env.UNLOCK_SECRET ||
+    (NEEDS_PADDLE.has(params.action) && !env.PADDLE_API_KEY) ||
+    (NEEDS_DODO.has(params.action) && !dodoEnabled(env)) ||
+    (params.action === 'restore' && !env.PADDLE_API_KEY && !dodoEnabled(env))
+  ) {
     return json({ ok: false, error: 'not_configured' }, 503);
   }
   let body = {};

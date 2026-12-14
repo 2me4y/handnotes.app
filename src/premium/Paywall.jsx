@@ -3,6 +3,9 @@ import { Check, CreditCard, Download, KeyRound, Loader2, Mail, X } from 'lucide-
 import { usePremium } from './context';
 import {
   BOOSTY_URL,
+  DODO_ENABLED,
+  HAS_PACK_PLAN,
+  HAS_SUB_PLAN,
   PACK_PAGES,
   PADDLE_ENABLED,
   PADDLE_PRICE_PACK,
@@ -36,6 +39,7 @@ const TEXT = {
       'Фото своей тетради в качестве фона',
     ],
     payHint: 'Visa, Mastercard, PayPal',
+    payHintDodo: 'Visa, Mastercard, Apple Pay, Google Pay',
     russia: 'Оплатить из России',
     russiaHint: 'Карты «Мир» и СБП через Boosty',
     boostyStep1: 'Оформите подписку на Boosty: в посте для подписчиков будет код.',
@@ -83,6 +87,7 @@ const TEXT = {
       'Your own notebook photo as the page background',
     ],
     payHint: 'Visa, Mastercard, PayPal',
+    payHintDodo: 'Visa, Mastercard, Apple Pay, Google Pay',
     russia: 'Pay from Russia',
     russiaHint: 'Mir cards and SBP via Boosty',
     boostyStep1: 'Subscribe on Boosty: the subscriber-only post contains a code.',
@@ -121,7 +126,12 @@ function PaywallDialog({ lang, reason, need }) {
   const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode } =
     usePremium();
   // Upload features open with any purchase; downloads need enough pages (or a subscription)
-  const satisfied = reason === 'font' || reason === 'photo' ? isPremium : unlimited || (need > 0 && credits >= need);
+  const satisfied =
+    reason === 'purchased'
+      ? isPremium
+      : reason === 'font' || reason === 'photo'
+        ? isPremium
+        : unlimited || (need > 0 && credits >= need);
   const t = TEXT[lang] || TEXT.ru;
   const [panel, setPanel] = useState(null); // 'boosty' | 'restore' | null
   const [busy, setBusy] = useState(false);
@@ -146,12 +156,35 @@ function PaywallDialog({ lang, reason, need }) {
     setBusy(true);
     setError('');
     const res = await fn();
+    if (res?.pending) return; // leaving for the checkout page
     setBusy(false);
     if (res?.ok) setSuccess(true);
     else if (res?.error) showError(res.error);
   };
 
-  const handlePay = (priceId) =>
+  const handlePay = (plan) => (DODO_ENABLED ? payWithDodo(plan) : payWithPaddle(plan === 'sub' ? PADDLE_PRICE_SUB : PADDLE_PRICE_PACK));
+
+  // Dodo: hosted checkout page; the buyer comes back with ?payment_id / ?subscription_id
+  const payWithDodo = (plan) =>
+    run(async () => {
+      try {
+        const res = await fetch('/api/premium/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan, path: window.location.pathname }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.ok && data.url) {
+          window.location.href = data.url;
+          return { ok: true, pending: true };
+        }
+        return { ok: false, error: data.error || 'checkout_failed' };
+      } catch {
+        return { ok: false, error: 'network' };
+      }
+    });
+
+  const payWithPaddle = (priceId) =>
     run(async () => {
       let transactionId;
       try {
@@ -191,8 +224,8 @@ function PaywallDialog({ lang, reason, need }) {
             {PADDLE_ENABLED ? (
               <>
                 <div className="paywall-plans">
-                  {PADDLE_PRICE_SUB && (
-                    <button className="paywall-plan featured" onClick={() => handlePay(PADDLE_PRICE_SUB)} disabled={busy}>
+                  {HAS_SUB_PLAN && (
+                    <button className="paywall-plan featured" onClick={() => handlePay('sub')} disabled={busy}>
                       <span className="paywall-plan-name">{t.subTitle}</span>
                       <span className="paywall-plan-price">
                         {PRICE_SUB_LABEL} <small>{t.subPer}</small>
@@ -204,8 +237,8 @@ function PaywallDialog({ lang, reason, need }) {
                       </span>
                     </button>
                   )}
-                  {PADDLE_PRICE_PACK && (
-                    <button className="paywall-plan" onClick={() => handlePay(PADDLE_PRICE_PACK)} disabled={busy}>
+                  {HAS_PACK_PLAN && (
+                    <button className="paywall-plan" onClick={() => handlePay('pack')} disabled={busy}>
                       <span className="paywall-plan-name">{t.packTitle(PACK_PAGES)}</span>
                       <span className="paywall-plan-price">{PRICE_PACK_LABEL}</span>
                       <span className="paywall-plan-desc">{t.packDesc}</span>
@@ -217,7 +250,7 @@ function PaywallDialog({ lang, reason, need }) {
                   )}
                 </div>
                 <p className="paywall-once">{t.bothInclude}</p>
-                <div className="paywall-hint">{t.payHint}</div>
+                <div className="paywall-hint">{DODO_ENABLED ? t.payHintDodo : t.payHint}</div>
               </>
             ) : (
               <>

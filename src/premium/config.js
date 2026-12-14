@@ -13,6 +13,8 @@ export const PADDLE_PRICE_SUB = env.VITE_PADDLE_PRICE_SUB || '';
 export const PADDLE_PRICE_PACK = env.VITE_PADDLE_PRICE_PACK || '';
 export const PADDLE_ENV = env.VITE_PADDLE_ENV === 'sandbox' ? 'sandbox' : 'production';
 export const BOOSTY_URL = env.VITE_BOOSTY_URL || '';
+/** Card checkout provider: "dodo" (hosted checkout, redirect) or "paddle" (overlay). */
+export const PAY_PROVIDER = env.VITE_PAY_PROVIDER === 'dodo' ? 'dodo' : 'paddle';
 
 export const PACK_PAGES = parseInt(env.VITE_PACK_PAGES || '20', 10) || 20;
 export const PRICE_SUB_LABEL = env.VITE_PRICE_SUB_LABEL || '$2.99';
@@ -21,7 +23,13 @@ export const PRICE_PACK_LABEL = env.VITE_PRICE_PACK_LABEL || '$1.99';
 export const PRICE_LABEL = env.VITE_PRICE_LABEL || '';
 
 /** Card / PayPal checkout through Paddle. */
-export const PADDLE_ENABLED = Boolean(PADDLE_CLIENT_TOKEN && (PADDLE_PRICE_SUB || PADDLE_PRICE_PACK));
+const PADDLE_READY = Boolean(PADDLE_CLIENT_TOKEN && (PADDLE_PRICE_SUB || PADDLE_PRICE_PACK));
+export const DODO_ENABLED = PAY_PROVIDER === 'dodo';
+/** Card checkout is available (Dodo or Paddle). Name kept for existing imports. */
+export const PADDLE_ENABLED = DODO_ENABLED || PADDLE_READY;
+/** Which plans the card checkout offers. */
+export const HAS_SUB_PLAN = DODO_ENABLED ? env.VITE_DODO_SUB !== '0' : Boolean(PADDLE_PRICE_SUB);
+export const HAS_PACK_PLAN = DODO_ENABLED ? env.VITE_DODO_PACK !== '0' : Boolean(PADDLE_PRICE_PACK);
 /** The paywall is on as soon as at least one way to pay exists (Paddle or Boosty). */
 export const PAYWALL_ENABLED = PADDLE_ENABLED || Boolean(BOOSTY_URL);
 

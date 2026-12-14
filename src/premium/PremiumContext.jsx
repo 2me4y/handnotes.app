@@ -75,6 +75,37 @@ export function PremiumProvider({ children }) {
     });
   }, [save, applyStatus]);
 
+  // Back from the Dodo checkout page: ?dodo_return=1&payment_id=...|subscription_id=...&status=...
+  useEffect(() => {
+    if (!PAYWALL_ENABLED || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('dodo_return')) return;
+    const paymentId = params.get('payment_id');
+    const subscriptionId = params.get('subscription_id');
+    ['dodo_return', 'payment_id', 'subscription_id', 'status', 'email', 'license_key'].forEach((k) => params.delete(k));
+    const rest = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+    if (!paymentId && !subscriptionId) return;
+    let cancelled = false;
+    // The payment can take a few seconds to settle: retry a couple of times
+    const attempt = async (n) => {
+      const res = await callPremiumApi('dodo', subscriptionId ? { subscriptionId } : { paymentId });
+      if (cancelled) return;
+      if (res.ok && res.token) {
+        applyStatus(res.token, res);
+        setPaywall({ open: true, reason: 'purchased', need: 0 });
+      } else if (n < 3 && (res.error === 'not_paid' || res.status === 0)) {
+        setTimeout(() => attempt(n + 1), 2500);
+      } else {
+        setPaywall({ open: true, reason: 'download', need: 0 });
+      }
+    };
+    attempt(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [applyStatus]);
+
   const unlock = useCallback(
     async (action, body) => {
       const res = await callPremiumApi(action, body);
