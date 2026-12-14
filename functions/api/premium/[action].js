@@ -23,6 +23,8 @@
  *                  page calls POST /api/premium/dodo { paymentId | subscriptionId }.
  *   Paddle:        overlay checkout in the browser, then POST /api/premium/transaction.
  *
+ * Free trial: POST /api/premium/trial -> TRIAL_PAGES (default 3) watermark-free pages, once per IP per 30 days.
+ *
  * Dodo environment: DODO_API_KEY (secret), DODO_ENV ("test" | "live"), DODO_PRODUCT_SUB, DODO_PRODUCT_PACK, SITE_URL
  *
  * Environment (Cloudflare Pages -> Settings -> Variables and secrets):
@@ -209,6 +211,9 @@ async function hasActiveSubscription(env, customerId, src = 'paddle') {
 
 async function statusFor(env, payload) {
   if (!payload) return null;
+  if (payload.src === 'trial' && typeof payload.c === 'string') {
+    return { unlimited: false, credits: await getCredits(env, payload.c), trial: true };
+  }
   if (payload.src === 'boosty') return { unlimited: boostyCodes(env).includes(payload.id), credits: 0 };
   if ((payload.src === 'paddle' || payload.src === 'dodo') && typeof payload.c === 'string') {
     const [unlimited, credits] = await Promise.all([
@@ -299,6 +304,23 @@ async function unlockByDodo(env, { paymentId, subscriptionId }) {
   return customerResponse(env, pay.customer.customer_id, 'dodo');
 }
 
+const TRIAL_TTL_SECONDS = 30 * 24 * 3600;
+const trialPages = (env) => Math.max(0, parseInt(env.TRIAL_PAGES ?? '3', 10) || 0);
+
+/** Free pages without a card: once per visitor IP (stored only as an HMAC) per 30 days. */
+async function startTrial(env, _body, request) {
+  const pages = trialPages(env);
+  if (!env.PREMIUM_KV || pages <= 0) return json({ ok: false, error: 'trial_off' }, 403);
+  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.UNLOCK_SECRET), enc.encode(`trial:${ip}`));
+  const ipKey = `trialip:${b64url(sig)}`;
+  if (await env.PREMIUM_KV.get(ipKey)) return json({ ok: false, error: 'trial_used' }, 403);
+  const id = `trial_${crypto.randomUUID()}`;
+  await env.PREMIUM_KV.put(ipKey, '1', { expirationTtl: TRIAL_TTL_SECONDS });
+  await env.PREMIUM_KV.put(`cred:${id}`, String(pages), { expirationTtl: TRIAL_TTL_SECONDS });
+  return json({ ok: true, token: await signToken(env, { src: 'trial', c: id }), unlimited: false, credits: pages, trial: true });
+}
+
 async function unlockByBoostyCode(env, { code }) {
   const normalized = typeof code === 'string' ? code.trim().toUpperCase() : '';
   if (!normalized || !boostyCodes(env).includes(normalized)) return json({ ok: false, error: 'bad_code' }, 403);
@@ -320,10 +342,11 @@ async function consumePages(env, { token, pages }) {
   const status = await statusFor(env, payload);
   if (!status) return json({ ok: false, error: 'bad_token' }, 403);
   if (status.unlimited) return json({ ok: true, ...status });
-  if ((payload.src !== 'paddle' && payload.src !== 'dodo') || !env.PREMIUM_KV) return json({ ok: false, error: 'no_credits', ...status }, 402);
+  if (!['paddle', 'dodo', 'trial'].includes(payload.src) || !env.PREMIUM_KV) return json({ ok: false, error: 'no_credits', ...status }, 402);
   if (status.credits < n) return json({ ok: false, error: 'no_credits', ...status }, 402);
   const left = status.credits - n;
-  await setCredits(env, payload.c, left);
+  if (payload.src === 'trial') await env.PREMIUM_KV.put(`cred:${payload.c}`, String(left), { expirationTtl: TRIAL_TTL_SECONDS });
+  else await setCredits(env, payload.c, left);
   return json({ ok: true, unlimited: false, credits: left });
 }
 
@@ -333,6 +356,7 @@ const ACTIONS = {
   dodo: unlockByDodo,
   restore: restoreByEmail,
   boosty: unlockByBoostyCode,
+  trial: startTrial,
   status: tokenStatus,
   check: tokenStatus,
   consume: consumePages,
@@ -359,7 +383,7 @@ export async function onRequestPost({ request, params, env }) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
   try {
-    return await handler(env, body);
+    return await handler(env, body, request);
   } catch (err) {
     console.log(JSON.stringify({ message: 'premium_error', action: params.action, error: String(err) }));
     return json({ ok: false, error: 'server_error' }, 500);

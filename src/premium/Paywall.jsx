@@ -13,6 +13,7 @@ import {
   PRICE_LABEL,
   PRICE_PACK_LABEL,
   PRICE_SUB_LABEL,
+  SUB_TRIAL_DAYS,
 } from './config';
 import { openPaddleCheckout } from './paddle';
 import { legalLinksFor } from '../content/legal';
@@ -25,10 +26,11 @@ const TEXT = {
       photo: 'Фото своей тетради доступно в премиуме',
       credits: 'Не хватает страниц без водяного знака',
     },
-    needCredits: (need, left) => `Для этого скачивания нужно страниц: ${need}, осталось: ${left}.`,
+    needCredits: (need, left) => `Для этого скачивания нужно страниц: ${need}, осталось: ${left}. Можно скачать отдельные страницы в PNG или JPG.`,
     subTitle: 'Подписка на месяц',
     subPer: '/ мес',
     subDesc: 'Без ограничений: любые страницы и скачивания. Отменить можно в любой момент.',
+    subTrial: (d) => `${d} дня бесплатно, потом`,
     packTitle: (n) => `Пакет ${n} страниц`,
     packDesc: 'Разовая оплата, без подписки. Страницы не сгорают.',
     choose: 'Выбрать',
@@ -73,10 +75,11 @@ const TEXT = {
       photo: 'Your own notebook photo is a premium feature',
       credits: 'Not enough watermark-free pages',
     },
-    needCredits: (need, left) => `This download needs ${need} pages, you have ${left} left.`,
+    needCredits: (need, left) => `This download needs ${need} pages, you have ${left} left. You can still download single pages as PNG or JPG.`,
     subTitle: 'Monthly plan',
     subPer: '/ month',
     subDesc: 'Unlimited pages and downloads. Cancel any time.',
+    subTrial: (d) => `${d}-day free trial, then`,
     packTitle: (n) => `${n}-page pack`,
     packDesc: 'One-time payment, no subscription. Pages never expire.',
     choose: 'Choose',
@@ -227,6 +230,7 @@ function PaywallDialog({ lang, reason, need }) {
                   {HAS_SUB_PLAN && (
                     <button className="paywall-plan featured" onClick={() => handlePay('sub')} disabled={busy}>
                       <span className="paywall-plan-name">{t.subTitle}</span>
+                      {SUB_TRIAL_DAYS > 0 && <span className="paywall-plan-badge">{t.subTrial(SUB_TRIAL_DAYS)}</span>}
                       <span className="paywall-plan-price">
                         {PRICE_SUB_LABEL} <small>{t.subPer}</small>
                       </span>
@@ -254,7 +258,7 @@ function PaywallDialog({ lang, reason, need }) {
               </>
             ) : (
               <>
-                {PRICE_LABEL && <div className="paywall-price">{PRICE_LABEL}</div>}
+                {PRICE_LABEL && <div className="paywall-price">{lang === 'en' ? PRICE_LABEL.replace('/мес', '/mo') : PRICE_LABEL}</div>}
                 <ul className="paywall-benefits">
                   {t.benefits.map((b) => (
                     <li key={b}>

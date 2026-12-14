@@ -94,7 +94,7 @@ export default function App() {
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
 
   // Free users see a watermark and must pay to download (see src/premium)
-  const { unlimited, credits, requirePremium, requireExport } = usePremium();
+  const { unlimited, credits, trialAvailable, isTrial, requirePremium, requireExport } = usePremium();
 
   // Visible "about" text for the current URL: a search landing page ("/propisi/" ...) or
   // the language home page. Recomputed after an in-app language switch changes the path.
@@ -870,6 +870,8 @@ export default function App() {
         isPremium={unlimited}
         onRequestUnlock={() => requirePremium('download')}
         credits={credits}
+        trialAvailable={trialAvailable}
+        isTrial={isTrial}
         onBackToEditor={() => setCurrentView('editor')}
         config={config}
         textBlocksWithLayout={textBlocksWithLayout}

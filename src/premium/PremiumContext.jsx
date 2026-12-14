@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PremiumContext } from './context';
-import { PAYWALL_ENABLED, PREMIUM_STORAGE_KEY } from './config';
+import { PAYWALL_ENABLED, PREMIUM_STORAGE_KEY, TRIAL_PAGES } from './config';
 import { storageGet, storageRemove, storageSet } from '../utils/storage';
 
 /**
@@ -49,6 +49,8 @@ export function PremiumProvider({ children }) {
   const unlimited = !PAYWALL_ENABLED || Boolean(stored?.unlimited);
   const credits = stored?.credits || 0;
   const isPremium = unlimited || credits > 0;
+  /** Free pages not claimed yet in this browser (the server also limits by IP). */
+  const trialAvailable = PAYWALL_ENABLED && TRIAL_PAGES > 0 && !stored?.token;
 
   const save = useCallback((next) => {
     if (next) storageSet(PREMIUM_STORAGE_KEY, JSON.stringify(next));
@@ -58,7 +60,15 @@ export function PremiumProvider({ children }) {
   }, []);
 
   const applyStatus = useCallback(
-    (token, res) => save({ token, unlimited: Boolean(res.unlimited), credits: Math.max(0, res.credits || 0), checkedAt: Date.now() }),
+    (token, res) =>
+      save({
+        token,
+        unlimited: Boolean(res.unlimited),
+        credits: Math.max(0, res.credits || 0),
+        // consume responses carry no trial flag: keep it while the same token is in use
+        trial: Boolean(res.trial ?? (storedRef.current?.token === token && storedRef.current?.trial)),
+        checkedAt: Date.now(),
+      }),
     [save]
   );
 
@@ -134,7 +144,15 @@ export function PremiumProvider({ children }) {
   const requireExport = useCallback(
     async (pages = 1) => {
       if (!PAYWALL_ENABLED) return true;
-      const current = storedRef.current;
+      let current = storedRef.current;
+      if (!current?.token && TRIAL_PAGES > 0) {
+        // First export: claim the free pages
+        const res = await callPremiumApi('trial', {});
+        if (res.ok && res.token) {
+          applyStatus(res.token, res);
+          current = storedRef.current;
+        }
+      }
       if (!current?.token) {
         openPaywall('download', pages);
         return false;
@@ -168,6 +186,8 @@ export function PremiumProvider({ children }) {
       isPremium,
       unlimited,
       credits,
+      trialAvailable,
+      isTrial: Boolean(stored?.trial),
       paywall,
       openPaywall,
       closePaywall,
@@ -178,7 +198,7 @@ export function PremiumProvider({ children }) {
       unlockWithBoostyCode: (code) => unlock('boosty', { code }),
       forget: () => save(null),
     }),
-    [isPremium, unlimited, credits, paywall, openPaywall, closePaywall, requirePremium, requireExport, unlock, save]
+    [isPremium, unlimited, credits, trialAvailable, stored?.trial, paywall, openPaywall, closePaywall, requirePremium, requireExport, unlock, save]
   );
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>;

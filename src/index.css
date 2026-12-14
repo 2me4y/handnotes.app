@@ -3648,3 +3648,15 @@ a.cta-btn.paywall-pay {
   font-weight: 600;
   color: var(--accent);
 }
+
+.trial-banner {
+  border-color: color-mix(in srgb, #16a34a 45%, transparent);
+  background: color-mix(in srgb, #16a34a 8%, var(--bg-card, transparent));
+}
+
+.paywall-plan-badge {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 600;
+  color: #16a34a;
+}

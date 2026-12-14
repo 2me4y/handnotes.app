@@ -6,9 +6,13 @@
     "PADDLE_ENV": "production",
     "PADDLE_PRICE_SUB": "pri_01m9ppk9g1qn0c88wjsm0q7d9p",
     "PADDLE_PRICE_PACK": "pri_01m9ppn3wkzqe0p3z64gz8w4xj",
-    "PACK_PAGES": "20"
+    "PACK_PAGES": "20",
+    "TRIAL_PAGES": "3"
   },
   "kv_namespaces": [
-    { "binding": "PREMIUM_KV", "id": "b6da6a45196646cb8ba6e1614882f1f9" }
+    {
+      "binding": "PREMIUM_KV",
+      "id": "b6da6a45196646cb8ba6e1614882f1f9"
+    }
   ]
 }
