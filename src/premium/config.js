@@ -35,6 +35,8 @@ export const PADDLE_ENABLED = DODO_ENABLED || PADDLE_READY;
 export const HAS_SUB_PLAN = DODO_ENABLED ? env.VITE_DODO_SUB !== '0' : Boolean(PADDLE_PRICE_SUB);
 export const HAS_PACK_PLAN = DODO_ENABLED ? env.VITE_DODO_PACK !== '0' : Boolean(PADDLE_PRICE_PACK);
 /** The paywall is on as soon as at least one way to pay exists (Paddle or Boosty). */
-export const PAYWALL_ENABLED = PADDLE_ENABLED || Boolean(BOOSTY_URL);
+/** Master switch: VITE_PAYWALL=off makes everything free (no watermark, no paywall) without touching the payment setup. */
+export const PAYWALL_SWITCHED_OFF = env.VITE_PAYWALL === 'off';
+export const PAYWALL_ENABLED = !PAYWALL_SWITCHED_OFF && (PADDLE_ENABLED || Boolean(BOOSTY_URL));
 
 export const PREMIUM_STORAGE_KEY = 'handnotes_premium';
