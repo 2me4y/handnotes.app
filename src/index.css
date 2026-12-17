@@ -3904,6 +3904,20 @@ a.cta-btn.paywall-pay {
   border-radius: 10px;
   margin-left: 6px;
 }
+.landing-btn-sm {
+  white-space: nowrap;
+}
+.landing-btn-sm .cta-short {
+  display: none;
+}
+@media (max-width: 440px) {
+  .landing-btn-sm .cta-long {
+    display: none;
+  }
+  .landing-btn-sm .cta-short {
+    display: inline;
+  }
+}
 .landing-btn-ghost {
   background: transparent;
   color: var(--text-primary);
@@ -4283,8 +4297,13 @@ a.cta-btn.paywall-pay {
     padding: 10px 16px;
     gap: 10px;
   }
-  .landing-bar .header-lang-btn {
-    display: none;
+  .landing-bar-right {
+    gap: 2px;
+  }
+  .landing-btn-sm {
+    padding: 0 12px;
+    font-size: 13px;
+    margin-left: 4px;
   }
   .landing-wrap {
     padding-left: 18px;
@@ -4475,8 +4494,8 @@ a.cta-btn.paywall-pay {
     height: 28px;
   }
 }
-@media (max-width: 359px) {
-  .header-lang-btn {
+@media (max-width: 339px) {
+  .landing-btn-sm {
     display: none;
   }
   .landing-hero h1 {

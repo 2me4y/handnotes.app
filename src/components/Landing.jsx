@@ -226,7 +226,8 @@ export default function Landing({ lang = 'ru', onStart, onToggleLang, theme, set
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
           <button className="landing-btn landing-btn-sm" onClick={onStart}>
-            {t.start}
+            <span className="cta-long">{t.start}</span>
+            <span className="cta-short">{lang === 'en' ? 'Editor' : 'Редактор'}</span>
           </button>
         </div>
       </header>
