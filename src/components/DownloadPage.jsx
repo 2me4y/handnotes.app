@@ -52,7 +52,11 @@ export default function DownloadPage({
 }) {
   const { cardReady } = usePremium();
   const CARD = PADDLE_ENABLED && cardReady;
-  const [downloadPreviewZoom, setDownloadPreviewZoom] = useState(0.38);
+  // Fit the preview to narrow screens (phones), otherwise the default 38%
+  const [downloadPreviewZoom, setDownloadPreviewZoom] = useState(() => {
+    const avail = typeof window !== 'undefined' ? window.innerWidth - 40 : 9999;
+    return Math.max(0.15, Math.min(0.38, Number((avail / (config?.canvasWidth || 1400)).toFixed(2))));
+  });
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const previewCanvasRef = useRef(null);
 

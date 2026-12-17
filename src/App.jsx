@@ -6,6 +6,7 @@ import NotebookCanvas from './components/NotebookCanvas';
 // The download screen is opened by a click, so keep it out of the initial bundle
 // After a new deploy, a tab opened earlier asks for the old chunk file, which no longer exists.
 // Reload once to pick up the new version instead of showing an empty page.
+import Landing from './components/Landing';
 const DownloadPage = lazy(() =>
   import('./components/DownloadPage').catch((err) => {
     const KEY = 'handnotes_chunk_reload';
@@ -101,8 +102,22 @@ export default function App() {
   // Language comes from the URL: "/" is Russian, "/en/" is English (no auto-detection)
   const [lang, setLang] = useState(() => getPageLanguage());
 
-  // Current view: 'editor' or 'download' (Dedicated Download Page)
-  const [currentView, setCurrentView] = useState('editor');
+  // Current view: 'landing' (first visit to a home page), 'editor' or 'download'
+  const [currentView, setCurrentView] = useState(() => {
+    const isHome = !getLandingByPath(window.location.pathname);
+    const params = new URLSearchParams(window.location.search);
+    if (!isHome || params.has('dodo_return') || params.has('editor')) return 'editor';
+    return storageGet('handnotes_seen_editor') || storageGet('konspekt_text_blocks') ? 'editor' : 'landing';
+  });
+  const openEditor = () => {
+    storageSet('handnotes_seen_editor', '1');
+    setCurrentView('editor');
+    window.scrollTo(0, 0);
+  };
+  const openLanding = () => {
+    setCurrentView('landing');
+    window.scrollTo(0, 0);
+  };
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ru;
 
@@ -889,6 +904,15 @@ export default function App() {
     setCurrentView('download');
   };
 
+  if (currentView === 'landing') {
+    return (
+      <>
+        <Landing lang={lang} onStart={openEditor} onToggleLang={handleToggleLang} theme={theme} setTheme={setTheme} />
+        <SeoIntro content={pageContent} demoteTitle />
+      </>
+    );
+  }
+
   if (currentView === 'download') {
     return (
       <>
@@ -941,6 +965,7 @@ export default function App() {
         onToggleLang={handleToggleLang}
         t={t}
         onGoToDownload={handleGoToDownload}
+        onOpenLanding={landing ? undefined : openLanding}
       />
 
       <main className="app-main" data-mobile-pane={mobilePane}>

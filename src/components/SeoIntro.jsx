@@ -7,13 +7,14 @@ import { CONTACT_EMAIL, legalLinksFor } from '../content/legal';
  * scripts/build-pages.mjs pre-renders into the static HTML and the FAQPage JSON-LD,
  * so all text here must stay visible (no collapsed answers).
  */
-export default function SeoIntro({ content }) {
+export default function SeoIntro({ content, demoteTitle = false }) {
+  const Title = demoteTitle ? 'h2' : 'h1';
   if (!content) return null;
 
   return (
     <section className="seo-intro" aria-labelledby="seo-intro-title">
       <div className="seo-intro-inner">
-        <h1 id="seo-intro-title" className="seo-intro-title">{content.title}</h1>
+        <Title id="seo-intro-title" className="seo-intro-title">{content.title}</Title>
         <p className="seo-intro-text">{content.intro}</p>
 
         {content.blocks.map((block) => (

@@ -73,6 +73,7 @@ export default function Header({
   showGuides,
   setShowGuides,
   onGoToDownload,
+  onOpenLanding,
   onResetAll,
   lang = 'ru',
   onToggleLang,
@@ -99,6 +100,11 @@ export default function Header({
         <a
           className="brand"
           href={lang === 'en' ? '/en/' : '/'}
+          onClick={(e) => {
+            if (!onOpenLanding) return;
+            e.preventDefault();
+            onOpenLanding();
+          }}
           title={lang === 'en' ? 'handnotes.app — handwritten notes generator' : 'handnotes.app — генератор рукописных конспектов'}
         >
           <BrandMark />
