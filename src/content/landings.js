@@ -72,7 +72,7 @@ export const LANDINGS = [
       },
       {
         q: 'Сколько стоит генератор прописей?',
-        a: 'Первые 3 дня — бесплатно и без ограничений: составляйте и скачивайте прописи в PDF без водяного знака, без регистрации и без карты. Потом — подписка 2,99 $ в месяц или пакет 20 страниц за 1,99 $.',
+        a: 'Составить и посмотреть прописи можно бесплатно, а первые 3 страницы — ещё и скачать без водяного знака, без регистрации и без карты. Дальше — подписка 2,99 $ в месяц или пакет 20 страниц за 1,99 $.',
       },
     ],
   },
@@ -131,7 +131,7 @@ export const LANDINGS = [
       },
       {
         q: 'Можно ли использовать фото своей тетради?',
-        a: 'Да, бесплатно в первые 3 дня, потом — по подписке или пакету. Загрузите фото на вкладке «Тетрадь»: яркость, контраст, поворот и масштаб фото настраиваются, а текст ляжет поверх настоящей бумаги.',
+        a: 'Да, в премиуме. Загрузите фото на вкладке «Тетрадь»: яркость, контраст, поворот и масштаб фото настраиваются, а текст ляжет поверх настоящей бумаги.',
       },
     ],
   },
@@ -269,7 +269,7 @@ export const LANDINGS = [
       },
       {
         q: 'Нужна ли регистрация?',
-        a: 'Нет. Редактор работает сразу, без аккаунта, и первые 3 дня всё бесплатно и без водяного знака. Дальше — подписка или пакет страниц.',
+        a: 'Нет. Редактор работает сразу, без аккаунта, а первые 3 страницы скачиваются без водяного знака бесплатно. Дальше — подписка или пакет страниц.',
       },
     ],
   },
@@ -366,7 +366,7 @@ export const LANDINGS = [
       {
         heading: 'Свой шрифт',
         paragraphs: [
-          'Если нужного почерка нет, можно загрузить свой файл шрифта (бесплатно в первые 3 дня) в формате TTF, OTF, WOFF или WOFF2 на вкладке «Шрифт». ' +
+          'Если нужного почерка нет, в премиуме можно загрузить свой файл шрифта в формате TTF, OTF, WOFF или WOFF2 на вкладке «Шрифт». ' +
             'Он подключится только в вашем браузере и будет доступен вместе со встроенными.',
           'Для любого почерка можно менять размер, наклон, межбуквенный интервал, толщину и цвет ручки.',
         ],
@@ -425,7 +425,7 @@ export const LANDINGS = [
         heading: 'What you can customise',
         list: 'ul',
         items: [
-          'Nine handwriting fonts, from quick cursive to neat print, plus your own uploaded font (free for the first 3 days).',
+          'Nine handwriting fonts, from quick cursive to neat print, plus your own uploaded font with premium.',
           'Ink colours: blue ballpoint, black gel, purple, red and green, or any custom colour.',
           'Margins, paragraph indent, alignment and several independent text blocks per page.',
           'A natural "living handwriting" effect with uneven lines, slant and pen pressure.',
@@ -444,7 +444,7 @@ export const LANDINGS = [
     faq: [
       {
         q: 'How much does it cost?',
-        a: 'The first 3 days are free and unlimited: write and download the PDF or images without the watermark, with your own font and notebook photo. No sign-up, no card. After that: the monthly plan (US$2.99) or a 20-page pack (US$1.99).',
+        a: 'Writing and previewing are free, and your first 3 pages download without the watermark — no sign-up, no card. After that: the monthly plan (US$2.99) or a 20-page pack (US$1.99).',
       },
       {
         q: 'Can I use grid paper instead?',

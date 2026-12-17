@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { setSnow, snowSeason, useSnow } from './Snowfall';
 import { usePremium } from '../premium/context';
-import { trialLeftText } from '../premium/trialText';
+import { TRIAL_PAGES } from '../premium/config';
 
 export function BrandMark({ size = 30 }) {
   return (
@@ -28,20 +28,21 @@ export function BrandMark({ size = 30 }) {
   );
 }
 
-/** Trial countdown or "remove watermark" button; nothing for paying users. */
+/** Free pages left, or a "remove watermark" button; nothing for paying users. */
 export function PlanChip({ lang = 'ru' }) {
-  const { enabled, unlimited, isPremium, isTrial, trialEndsAt, trialAvailable, openPaywall } = usePremium();
-  if (!enabled) return null;
-  if (unlimited && isTrial) {
-    const label = trialLeftText(trialEndsAt, lang).split(',')[0];
+  const { enabled, unlimited, credits, isTrial, trialAvailable, openPaywall } = usePremium();
+  if (!enabled || unlimited) return null;
+  if (trialAvailable || (isTrial && credits > 0)) {
+    const n = trialAvailable ? TRIAL_PAGES : credits;
+    const label = lang === 'en' ? `${n} free pages` : `Бесплатно: ${n} ${n === 1 ? 'страница' : n < 5 ? 'страницы' : 'страниц'}`;
     return (
-      <span className="plan-chip plan-chip-trial" title={trialLeftText(trialEndsAt, lang)}>
+      <span className="plan-chip plan-chip-trial" title={lang === 'en' ? 'Pages you can download without the watermark' : 'Столько страниц можно скачать без водяного знака'}>
         <Gift size={14} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
-  if (isPremium || trialAvailable) return null;
+  if (credits > 0) return null;
   return (
     <button className="plan-chip plan-chip-upgrade" onClick={() => openPaywall('download')}>
       <Sparkles size={14} aria-hidden="true" />

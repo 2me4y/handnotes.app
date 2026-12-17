@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PremiumContext } from './context';
-import { PADDLE_ENABLED, PAYWALL_ENABLED, PREMIUM_STORAGE_KEY, TRIAL_DAYS } from './config';
+import { PADDLE_ENABLED, PAYWALL_ENABLED, PREMIUM_STORAGE_KEY, TRIAL_PAGES } from './config';
 import { storageGet, storageRemove, storageSet } from '../utils/storage';
 
 /**
@@ -46,23 +46,13 @@ export function PremiumProvider({ children }) {
     storedRef.current = stored;
   }, [stored]);
 
-  // The trial ends on its own even without a network round-trip
-  const trialEndsAt = stored?.trialEndsAt || 0;
-  const [now, setNow] = useState(() => Date.now());
-  const trialExpired = Boolean(trialEndsAt) && now >= trialEndsAt;
-  const unlimited = !PAYWALL_ENABLED || (Boolean(stored?.unlimited) && !trialExpired);
+  const unlimited = !PAYWALL_ENABLED || Boolean(stored?.unlimited);
   const credits = stored?.credits || 0;
   const isPremium = unlimited || credits > 0;
-  /** Trial not started yet in this browser (the server also limits by IP). */
-  const trialAvailable = PAYWALL_ENABLED && TRIAL_DAYS > 0 && !stored?.token;
+  /** Free pages not claimed yet in this browser (the server also limits by IP). */
+  const trialAvailable = PAYWALL_ENABLED && TRIAL_PAGES > 0 && !stored?.token;
   /** Card checkout is shown only when the server has a payment key (otherwise Boosty only). */
   const [cardReady, setCardReady] = useState(false);
-
-  useEffect(() => {
-    if (!trialEndsAt || trialExpired) return;
-    const id = setTimeout(() => setNow(Date.now()), Math.min(trialEndsAt - Date.now() + 500, 2 ** 31 - 1));
-    return () => clearTimeout(id);
-  }, [trialEndsAt, trialExpired]);
 
   const save = useCallback((next) => {
     if (next) storageSet(PREMIUM_STORAGE_KEY, JSON.stringify(next));
@@ -79,7 +69,6 @@ export function PremiumProvider({ children }) {
         credits: Math.max(0, res.credits || 0),
         // consume responses carry no trial flag: keep it while the same token is in use
         trial: Boolean(res.trial ?? (storedRef.current?.token === token && storedRef.current?.trial)),
-        trialEndsAt: res.trialEndsAt ?? (storedRef.current?.token === token ? storedRef.current?.trialEndsAt : 0) ?? 0,
         checkedAt: Date.now(),
       }),
     [save]
@@ -97,19 +86,6 @@ export function PremiumProvider({ children }) {
       else applyStatus(token, res);
     });
   }, [save, applyStatus]);
-
-  // New visitor: start the free trial right away (no card), so creating and downloading are watermark-free
-  useEffect(() => {
-    if (!PAYWALL_ENABLED || TRIAL_DAYS <= 0 || initialToken.current) return;
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('dodo_return')) return;
-    let cancelled = false;
-    callPremiumApi('trial', {}).then((res) => {
-      if (!cancelled && res.ok && res.token && !storedRef.current?.token) applyStatus(res.token, res);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [applyStatus]);
 
   // Does the server have a card payment key? (Boosty works without it)
   useEffect(() => {
@@ -177,8 +153,8 @@ export function PremiumProvider({ children }) {
     async (pages = 1) => {
       if (!PAYWALL_ENABLED) return true;
       let current = storedRef.current;
-      if (!current?.token && TRIAL_DAYS > 0) {
-        // Trial request on load failed or is still running: try once more
+      if (!current?.token && TRIAL_PAGES > 0) {
+        // First export: claim the free pages
         const res = await callPremiumApi('trial', {});
         if (res.ok && res.token) {
           applyStatus(res.token, res);
@@ -189,8 +165,8 @@ export function PremiumProvider({ children }) {
         openPaywall('download', pages);
         return false;
       }
-      // Subscribers, Boosty and the trial: status is refreshed on every visit, no per-export call needed
-      if (current.unlimited && !(current.trialEndsAt && Date.now() >= current.trialEndsAt)) return true;
+      // Subscribers and Boosty: status is refreshed on every visit, no per-export call needed
+      if (current.unlimited) return true;
       if (current.credits < pages) {
         openPaywall(current.credits > 0 ? 'credits' : 'download', pages);
         return false;
@@ -220,8 +196,6 @@ export function PremiumProvider({ children }) {
       credits,
       trialAvailable,
       isTrial: Boolean(stored?.trial),
-      trialEndsAt,
-      trialExpired,
       cardReady,
       paywall,
       openPaywall,
@@ -233,7 +207,7 @@ export function PremiumProvider({ children }) {
       unlockWithBoostyCode: (code) => unlock('boosty', { code }),
       forget: () => save(null),
     }),
-    [isPremium, unlimited, credits, trialAvailable, stored?.trial, trialEndsAt, trialExpired, cardReady, paywall, openPaywall, closePaywall, requirePremium, requireExport, unlock, save]
+    [isPremium, unlimited, credits, trialAvailable, stored?.trial, cardReady, paywall, openPaywall, closePaywall, requirePremium, requireExport, unlock, save]
   );
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>;

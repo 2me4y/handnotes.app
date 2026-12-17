@@ -26,7 +26,7 @@ const TEXT = {
       photo: 'Фото своей тетради доступно в премиуме',
       credits: 'Не хватает страниц без водяного знака',
     },
-    trialOver: 'Бесплатные 3 дня закончились',
+    trialOver: 'Бесплатные страницы закончились',
     needCredits: (need, left) => `Для этого скачивания нужно страниц: ${need}, осталось: ${left}. Можно скачать отдельные страницы в PNG или JPG.`,
     subTitle: 'Подписка на месяц',
     subPer: '/ мес',
@@ -37,7 +37,7 @@ const TEXT = {
     choose: 'Выбрать',
     bothInclude: 'В обоих вариантах: свой шрифт и фото своей тетради.',
     benefits: [
-      'Скачивание PDF, PNG, JPG и печать без водяного знака, без ограничений',
+      'Скачивание PDF, PNG, JPG и печать без водяного знака, без ограничений (на сайте знак остаётся, в файлах его нет)',
       'Загрузка своего шрифта (своего почерка)',
       'Фото своей тетради в качестве фона',
     ],
@@ -56,7 +56,7 @@ const TEXT = {
     apply: 'Применить',
     restoreBtn: 'Восстановить',
     verifying: 'Проверяем оплату…',
-    done: 'Готово! Водяной знак убран, скачивание открыто.',
+    done: 'Готово! Скачанные файлы будут без водяного знака.',
     continue: 'Продолжить',
     close: 'Закрыть',
     errors: {
@@ -76,7 +76,7 @@ const TEXT = {
       photo: 'Your own notebook photo is a premium feature',
       credits: 'Not enough watermark-free pages',
     },
-    trialOver: 'Your 3 free days are over',
+    trialOver: 'Your free pages are used up',
     needCredits: (need, left) => `This download needs ${need} pages, you have ${left} left. You can still download single pages as PNG or JPG.`,
     subTitle: 'Monthly plan',
     subPer: '/ month',
@@ -106,7 +106,7 @@ const TEXT = {
     apply: 'Apply',
     restoreBtn: 'Restore',
     verifying: 'Checking your payment…',
-    done: 'Done! The watermark is gone and downloads are unlocked.',
+    done: 'Done! Your downloaded files will have no watermark.',
     continue: 'Continue',
     close: 'Close',
     errors: {
@@ -128,7 +128,7 @@ export default function Paywall({ lang = 'ru' }) {
 }
 
 function PaywallDialog({ lang, reason, need }) {
-  const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode, cardReady, isTrial, trialExpired } =
+  const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode, cardReady, isTrial } =
     usePremium();
   const CARD = PADDLE_ENABLED && cardReady;
   // Upload features open with any purchase; downloads need enough pages (or a subscription)
@@ -202,7 +202,7 @@ function PaywallDialog({ lang, reason, need }) {
       return unlockWithTransaction(transactionId);
     });
 
-  const title = reason === 'download' && isTrial && trialExpired ? t.trialOver : t.titles[reason] || t.titles.download;
+  const title = reason === 'download' && isTrial && credits === 0 ? t.trialOver : t.titles[reason] || t.titles.download;
 
   return (
     <div className="paywall-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closePaywall()}>

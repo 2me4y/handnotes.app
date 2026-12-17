@@ -27,6 +27,7 @@ import { SEO_META } from './utils/seoMeta';
 import { trackExport } from './utils/analytics';
 import { loadHandwritingFont } from './utils/fontLoader';
 import { usePremium } from './premium/context';
+import { PAYWALL_ENABLED } from './premium/config';
 import Paywall from './premium/Paywall';
 import { drawWatermark } from './premium/watermark';
 import { storageGet, storageSet, storageRemove } from './utils/storage';
@@ -832,6 +833,20 @@ export default function App() {
   const handlePrint = async () => {
     if (!(await requireExport(1))) return;
     trackExport('print', { page: currentPage + 1, totalPages });
+    // The on-screen sheet always carries the watermark: print a clean copy instead
+    const img = document.createElement('img');
+    img.className = 'print-sheet';
+    img.alt = '';
+    img.src = renderPageToCanvas(currentPage, true).toDataURL('image/png');
+    document.body.appendChild(img);
+    document.body.classList.add('printing-sheet');
+    const cleanup = () => {
+      img.remove();
+      document.body.classList.remove('printing-sheet');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    await new Promise((resolve) => (img.complete ? resolve() : (img.onload = resolve)));
     window.print();
   };
 
@@ -959,7 +974,7 @@ export default function App() {
         />
 
         <NotebookCanvas
-          watermark={!unlimited}
+          watermark={PAYWALL_ENABLED}
           config={config}
           setConfig={handleUpdateConfig}
           textBlocks={textBlocksWithLayout}

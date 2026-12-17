@@ -21,9 +21,8 @@ import { isAdSlotEnabled } from '../utils/ads';
 import { drawPaperBackground } from '../utils/paperEngine';
 import { drawTextPage } from '../utils/textEngine';
 import { drawWatermark } from '../premium/watermark';
-import { PACK_PAGES, PADDLE_ENABLED, PRICE_LABEL, PRICE_PACK_LABEL, TRIAL_DAYS } from '../premium/config';
+import { PACK_PAGES, PADDLE_ENABLED, PAYWALL_ENABLED, PRICE_LABEL, PRICE_PACK_LABEL, TRIAL_PAGES } from '../premium/config';
 import { usePremium } from '../premium/context';
-import { trialLeftText } from '../premium/trialText';
 
 const localizePrice = (label, lang) => (lang === 'en' ? label.replace('/мес', '/mo') : label);
 
@@ -51,7 +50,7 @@ export default function DownloadPage({
   onToggleLang,
   t = {},
 }) {
-  const { trialEndsAt, cardReady } = usePremium();
+  const { cardReady } = usePremium();
   const CARD = PADDLE_ENABLED && cardReady;
   const [downloadPreviewZoom, setDownloadPreviewZoom] = useState(0.38);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -97,8 +96,9 @@ export default function DownloadPage({
     });
 
     // 3. Watermark until the user pays
-    if (!isPremium) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
-  }, [config, textBlocksWithLayout, currentPage, loadedImage, isPremium]);
+    // The preview always carries the watermark (no screenshots); downloaded files are clean when allowed
+    if (PAYWALL_ENABLED) drawWatermark(ctx, config.canvasWidth, config.canvasHeight);
+  }, [config, textBlocksWithLayout, currentPage, loadedImage]);
 
   const handlePdfClick = async () => {
     setIsExportingPdf(true);
@@ -219,22 +219,24 @@ export default function DownloadPage({
                 {config.fontFamily}
               </span>
             </div>
-            {isPremium && !isTrial && (
+            {isPremium && (
               <div className="doc-pill guarantee">
                 <CheckCircle size={14} />
-                <span>{lang === 'en' ? 'No watermark • High resolution' : 'Без водяного знака • Высокое разрешение'}</span>
-              </div>
-            )}
-            {isPremium && isTrial && (
-              <div className="doc-pill guarantee">
-                <CheckCircle size={14} />
-                <span>{trialLeftText(trialEndsAt, lang)}</span>
+                <span>{lang === 'en' ? 'Files without watermark • High resolution' : 'Файлы без водяного знака • Высокое разрешение'}</span>
               </div>
             )}
             {!isPremium && credits > 0 && (
               <div className="doc-pill guarantee">
                 <CheckCircle size={14} />
-                <span>{lang === 'en' ? `Watermark-free pages left: ${credits}` : `Страниц без водяного знака: ${credits}`}</span>
+                <span>
+                  {isTrial
+                    ? lang === 'en'
+                      ? `Free watermark-free pages left: ${credits}`
+                      : `Бесплатных страниц без водяного знака: ${credits}`
+                    : lang === 'en'
+                      ? `Watermark-free pages left: ${credits}`
+                      : `Страниц без водяного знака: ${credits}`}
+                </span>
               </div>
             )}
           </div>
@@ -319,11 +321,11 @@ export default function DownloadPage({
           {!isPremium && trialAvailable && (
             <div className="unlock-banner trial-banner">
               <div className="unlock-banner-text">
-                <h3>{lang === 'en' ? `${TRIAL_DAYS} days free, unlimited` : `${TRIAL_DAYS} дня бесплатно — без ограничений`}</h3>
+                <h3>{lang === 'en' ? `Your first ${TRIAL_PAGES} pages are free` : `Первые ${TRIAL_PAGES} страницы — бесплатно`}</h3>
                 <p>
                   {lang === 'en'
-                    ? 'Create and download any number of pages without the watermark. No sign-up, no card.'
-                    : 'Создавайте и скачивайте сколько угодно страниц без водяного знака. Без регистрации и без карты.'}
+                    ? `Download up to ${TRIAL_PAGES} pages without the watermark. No sign-up, no card.`
+                    : `Скачайте до ${TRIAL_PAGES} страниц без водяного знака — без регистрации и без карты.`}
                 </p>
               </div>
             </div>
@@ -335,8 +337,8 @@ export default function DownloadPage({
                 <h3>
                   {isTrial
                     ? lang === 'en'
-                      ? 'Your free days are over'
-                      : 'Бесплатные дни закончились'
+                      ? 'Your free pages are used up'
+                      : 'Бесплатные страницы закончились'
                     : lang === 'en'
                       ? 'Remove the watermark and download'
                       : 'Уберите водяной знак и скачайте'}

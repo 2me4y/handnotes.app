@@ -3863,3 +3863,18 @@ a.cta-btn.paywall-pay {
 .download-preview-card {
   flex-shrink: 0;
 }
+
+/* Print: a clean copy of the page is added just for printing (the screen copy has the watermark) */
+.print-sheet {
+  display: none;
+}
+@media print {
+  body.printing-sheet > *:not(.print-sheet) {
+    display: none !important;
+  }
+  body.printing-sheet .print-sheet {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
