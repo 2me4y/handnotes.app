@@ -250,12 +250,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setIsPanning(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   const handleFitToScreen = () => {
@@ -391,12 +393,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setIsDraggingText(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   // ==================== MOUSE RESIZE: RIGHT MARGIN ====================
@@ -433,12 +437,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setIsResizingRight(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   // ==================== MOUSE RESIZE: BOTTOM MARGIN ====================
@@ -475,12 +481,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setIsResizingBottom(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   // ==================== MOUSE DRAG: PHOTO BACKGROUND ====================
@@ -511,12 +519,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setIsDraggingPhoto(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   // ==================== MOUSE DRAG: 3D LINE MESH POINT ====================
@@ -564,12 +574,14 @@ export default function NotebookCanvas({
 
     const onMouseUp = () => {
       setDraggingMeshPoint(null);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onMouseMove);
+    window.addEventListener('pointerup', onMouseUp);
+    window.addEventListener('pointercancel', onMouseUp);
   };
 
   const handleResetMeshToGrid = () => {
@@ -927,7 +939,7 @@ export default function NotebookCanvas({
       {/* Free Pan & Zoom Navigation Viewport */}
       <div
         className={`canvas-viewport ${isSpacePressed || isHandToolActive ? 'pan-mode' : ''} ${isPanning ? 'panning' : ''}`}
-        onMouseDown={handleMouseDownViewport}
+        onPointerDown={handleMouseDownViewport}
         onWheel={handleWheel}
       >
         <div
@@ -945,7 +957,7 @@ export default function NotebookCanvas({
                 ? 'grab'
                 : (isSpacePressed || isHandToolActive ? 'grab' : 'default'),
             }}
-            onMouseDown={activeDragMode === 'photo' ? handleMouseDownPhotoDrag : undefined}
+            onPointerDown={activeDragMode === 'photo' ? handleMouseDownPhotoDrag : undefined}
           >
             <canvas
               ref={canvasRef}
@@ -1069,7 +1081,7 @@ export default function NotebookCanvas({
                         pointerEvents: 'auto',
                         cursor: 'grab',
                       }}
-                      onMouseDown={(e) => handleMouseDownMeshPoint(e, row, col)}
+                      onPointerDown={(e) => handleMouseDownMeshPoint(e, row, col)}
                       onMouseEnter={() => setHoveredMeshPoint({ row, col })}
                       onMouseLeave={() => setHoveredMeshPoint(null)}
                       title={lang === 'en' ? `${name}: drag onto notebook guideline` : `${name}: зажмите и переместите на линию тетради`}
@@ -1135,7 +1147,7 @@ export default function NotebookCanvas({
                   transform: `rotate(${activeBlock.textRotation || 0}deg)`,
                   transformOrigin: 'center center',
                 }}
-                onMouseDown={handleMouseDownTextDrag}
+                onPointerDown={handleMouseDownTextDrag}
               >
                 {/* Minimal floating move pill ABOVE the text box (never covers text) */}
                 <div
@@ -1154,14 +1166,14 @@ export default function NotebookCanvas({
                 {/* Resize handle right */}
                 <div
                   className="resize-handle handle-right"
-                  onMouseDown={handleMouseDownResizeRight}
+                  onPointerDown={handleMouseDownResizeRight}
                   title={t.resizeWidthHint || 'Потяните, чтобы изменить ширину текста (правое поле)'}
                 />
 
                 {/* Resize handle bottom */}
                 <div
                   className="resize-handle handle-bottom"
-                  onMouseDown={handleMouseDownResizeBottom}
+                  onPointerDown={handleMouseDownResizeBottom}
                   title={t.resizeBottomHint || 'Потяните, чтобы изменить нижнюю границу'}
                 />
               </div>

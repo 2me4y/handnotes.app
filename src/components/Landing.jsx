@@ -126,10 +126,37 @@ function HeroSheet({ lang, chips }) {
     return () => clearInterval(id);
   }, [bands.length]);
 
-  const onMove = (e) => {
+  // Phones have no hover: the page tilts while the visitor scrolls past it
+  const stageRef = useRef(null);
+  useEffect(() => {
     if (reduced.current) return;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = stageRef.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const vh = window.innerHeight || 1;
+        // -0.5 when the stage enters at the bottom, +0.5 when it leaves at the top
+        const p = Math.max(-0.5, Math.min(0.5, 0.5 - (r.top + r.height / 2) / vh));
+        setTilt((t) => ({ x: t.pointer ? t.x : p * 0.6, y: p * 1.4, pointer: t.pointer }));
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  const onMove = (e) => {
+    if (reduced.current || e.pointerType !== 'mouse') return;
     const r = e.currentTarget.getBoundingClientRect();
-    setTilt({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
+    setTilt({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5, pointer: true });
   };
 
   const sheetStyle = {
@@ -137,8 +164,9 @@ function HeroSheet({ lang, chips }) {
   };
 
   return (
-    <div className="hero-stage" onPointerMove={onMove} onPointerLeave={() => setTilt({ x: 0, y: 0 })} aria-hidden="true">
+    <div className="hero-stage" onPointerMove={onMove} onPointerLeave={() => setTilt((t) => ({ ...t, x: 0, pointer: false }))} ref={stageRef} aria-hidden="true">
       <div className="hero-lamp" />
+      <div className="hero-float">
       <div className="hero-sheet" style={sheetStyle}>
         <img src="/examples/blank.webp" alt="" className="hero-paper" width="700" height="990" />
         <div className="hero-ink" key={run}>
@@ -161,6 +189,7 @@ function HeroSheet({ lang, chips }) {
           ))}
         </div>
         <div className="hero-sheen" />
+      </div>
       </div>
       <div className="hero-chip hero-chip-1">{chips[0]}</div>
       <div className="hero-chip hero-chip-2">{chips[1]}</div>

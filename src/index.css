@@ -4393,3 +4393,96 @@ a.cta-btn.paywall-pay {
 .download-preview-card {
   box-shadow: none;
 }
+
+/* Hero page keeps breathing on its own (no hover on phones) */
+.hero-float {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: hero-float 8s ease-in-out infinite;
+}
+@keyframes hero-float {
+  50% {
+    transform: translateY(-12px) rotateZ(1.2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-float {
+    animation: none;
+  }
+}
+@media (hover: none) {
+  .hero-sheet {
+    transition: transform 0.25s linear;
+  }
+}
+
+/* Touch: drag the text block, its handles and the photo with a finger */
+.text-drag-box,
+.resize-handle,
+.mesh-point-pin,
+.text-drag-pill {
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  .canvas-viewport {
+    touch-action: none;
+  }
+  .resize-handle::after {
+    content: '';
+    position: absolute;
+    inset: -14px;
+  }
+}
+
+/* ==================== PHONE PASS ==================== */
+.save-preset-form {
+  flex-wrap: wrap;
+}
+.preset-name-input {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .save-preset-form > * {
+    flex: 1 1 100%;
+  }
+  .save-preset-form button {
+    justify-content: center;
+    min-height: 44px;
+  }
+  /* Header: logo mark + free-pages badge, then pages, language, theme */
+  .app-header {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .app-header .brand-title {
+    display: none;
+  }
+  .header-left {
+    gap: 6px;
+  }
+  .plan-chip-trial {
+    height: 30px;
+  }
+  /* Controls easier to hit with a finger */
+  .tab-btn {
+    min-height: 48px;
+  }
+  .chip-btn {
+    min-height: 32px;
+  }
+  input[type='range'] {
+    height: 28px;
+  }
+}
+@media (max-width: 359px) {
+  .header-lang-btn {
+    display: none;
+  }
+  .landing-hero h1 {
+    font-size: 32px;
+  }
+  .hero-chip-3 {
+    display: none;
+  }
+}
