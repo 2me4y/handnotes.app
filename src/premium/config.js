@@ -16,8 +16,8 @@ export const BOOSTY_URL = env.VITE_BOOSTY_URL || '';
 /** Card checkout provider: "dodo" (hosted checkout, redirect) or "paddle" (overlay). */
 export const PAY_PROVIDER = env.VITE_PAY_PROVIDER === 'dodo' ? 'dodo' : 'paddle';
 
-/** Free watermark-free pages per visitor (no card). 0 disables the trial. */
-export const TRIAL_PAGES = Math.max(0, parseInt(env.VITE_TRIAL_PAGES ?? '3', 10) || 0);
+/** Free trial without a card: days of unlimited watermark-free use (server: TRIAL_DAYS). 0 disables it. */
+export const TRIAL_DAYS = Math.max(0, parseInt(env.VITE_TRIAL_DAYS ?? '3', 10) || 0);
 /** Free trial days on the monthly plan (configured on the provider's product; shown in the UI). */
 export const SUB_TRIAL_DAYS = Math.max(0, parseInt(env.VITE_SUB_TRIAL_DAYS ?? '0', 10) || 0);
 export const PACK_PAGES = parseInt(env.VITE_PACK_PAGES || '20', 10) || 20;

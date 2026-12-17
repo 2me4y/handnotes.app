@@ -1,13 +1,16 @@
 /* ==================== DESIGN TOKENS ====================
-   "Paper & ink": warm paper neutrals in light mode, graphite in dark mode,
-   one ink-blue accent. Every component colour should come from these tokens. */
+   "School notebook": cool paper white, ballpoint-ink blue, the red margin line,
+   light-blue graph lines and the green of a notebook cover (used only for the free trial).
+   UI type: Golos Text (Cyrillic-first). The handwriting face Caveat is used only for the
+   wordmark and a few big titles. Every component colour should come from these tokens. */
 :root {
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Golos Text', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
 
   --header-h: 56px;
@@ -21,64 +24,72 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg-app: #f4f2ee;
+  --bg-app: #f4f6f9;
   --bg-surface: #ffffff;
-  --bg-card: #faf9f7;
+  --bg-card: #f6f8fb;
   --bg-input: #ffffff;
   --bg-elevated: #ffffff;
-  --border-color: #e5e1da;
-  --border-subtle: #efece6;
-  --border-strong: #d3cec5;
-  --text-primary: #1c1b19;
-  --text-secondary: #5c5850;
-  --text-muted: #746e65; /* ≥4.5:1 on surfaces (WCAG AA) */
-  --accent: #2f54eb;
-  --accent-hover: #2443c7;
+  --border-color: #dce3ec;
+  --border-subtle: #e9eef4;
+  --border-strong: #c5cfdc;
+  --text-primary: #1c2230;
+  --text-secondary: #4a5466;
+  --text-muted: #657084; /* ≥4.5:1 on surfaces (WCAG AA) */
+  --accent: #1d3fb8;
+  --accent-hover: #16318f;
   --accent-contrast: #ffffff;
-  --accent-light: #eef1fe;
-  --accent-border: #c9d3fb;
-  --danger: #dc2626;
-  --danger-light: #fef2f2;
-  --success: #15803d;
-  --success-light: #f0fdf4;
-  --warning: #b45309;
-  --hover-bg: rgba(28, 27, 25, 0.045);
-  --hover-bg-strong: rgba(28, 27, 25, 0.08);
-  --desk-bg: #e9e6e0;
-  --desk-dot: rgba(28, 27, 25, 0.07);
-  --shadow-sm: 0 1px 2px rgba(28, 27, 25, 0.06);
-  --shadow-md: 0 4px 16px -4px rgba(28, 27, 25, 0.12), 0 1px 3px rgba(28, 27, 25, 0.06);
-  --shadow-lg: 0 16px 40px -12px rgba(28, 27, 25, 0.22);
-  --paper-shadow: 0 18px 40px -12px rgba(28, 27, 25, 0.25), 0 2px 6px rgba(28, 27, 25, 0.08);
+  --accent-light: #e9eefc;
+  --accent-border: #bccaf3;
+  --margin: #d9483d;
+  --cover: #2c6a52;
+  --cover-light: #e6f2ec;
+  --danger: #c8372d;
+  --danger-light: #fdf1ef;
+  --success: #2c6a52;
+  --success-light: #e6f2ec;
+  --warning: #a95a07;
+  --hover-bg: rgba(29, 63, 184, 0.05);
+  --hover-bg-strong: rgba(29, 63, 184, 0.09);
+  --desk-bg: #eef2f7;
+  --desk-dot: rgba(64, 104, 168, 0.13);
+  --desk-major: rgba(64, 104, 168, 0.2);
+  --shadow-sm: 0 1px 2px rgba(28, 34, 48, 0.06);
+  --shadow-md: 0 4px 16px -4px rgba(28, 34, 48, 0.12), 0 1px 3px rgba(28, 34, 48, 0.06);
+  --shadow-lg: 0 18px 44px -14px rgba(28, 34, 48, 0.28);
+  --paper-shadow: 0 18px 40px -14px rgba(28, 34, 48, 0.28), 0 1px 3px rgba(28, 34, 48, 0.1);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-app: #111113;
-  --bg-surface: #18181b;
-  --bg-card: #1f1f23;
-  --bg-input: #141416;
-  --bg-elevated: #232328;
-  --border-color: #2c2c31;
-  --border-subtle: #242428;
-  --border-strong: #3a3a41;
-  --text-primary: #f2f2f3;
-  --text-secondary: #a6a6ae;
-  --text-muted: #8a8a93; /* ≥4.5:1 on surfaces (WCAG AA) */
-  --accent: #7b93ff;
-  --accent-hover: #9cadff;
-  --accent-contrast: #0d1233;
-  --accent-light: rgba(123, 147, 255, 0.14);
-  --accent-border: rgba(123, 147, 255, 0.35);
-  --danger: #f87171;
-  --danger-light: rgba(248, 113, 113, 0.14);
-  --success: #4ade80;
-  --success-light: rgba(74, 222, 128, 0.12);
-  --warning: #fbbf24;
-  --hover-bg: rgba(255, 255, 255, 0.05);
-  --hover-bg-strong: rgba(255, 255, 255, 0.09);
-  --desk-bg: #0c0c0e;
-  --desk-dot: rgba(255, 255, 255, 0.05);
+  --bg-app: #12151b;
+  --bg-surface: #181c24;
+  --bg-card: #1e232d;
+  --bg-input: #141820;
+  --bg-elevated: #222834;
+  --border-color: #2b3240;
+  --border-subtle: #232935;
+  --border-strong: #3a4352;
+  --text-primary: #ebeff5;
+  --text-secondary: #a9b2c1;
+  --text-muted: #8e98a9; /* ≥4.5:1 on surfaces (WCAG AA) */
+  --accent: #8fa7ff;
+  --accent-hover: #adc0ff;
+  --accent-contrast: #0b1640;
+  --accent-light: rgba(143, 167, 255, 0.14);
+  --accent-border: rgba(143, 167, 255, 0.35);
+  --margin: #e76c62;
+  --cover: #67bb95;
+  --cover-light: rgba(103, 187, 149, 0.13);
+  --danger: #f08a82;
+  --danger-light: rgba(240, 138, 130, 0.14);
+  --success: #67bb95;
+  --success-light: rgba(103, 187, 149, 0.13);
+  --warning: #f2b54a;
+  --hover-bg: rgba(143, 167, 255, 0.06);
+  --hover-bg-strong: rgba(143, 167, 255, 0.11);
+  --desk-bg: #0f1218;
+  --desk-dot: rgba(143, 167, 255, 0.055);
+  --desk-major: rgba(143, 167, 255, 0.09);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 6px 20px -6px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.75);
@@ -3659,4 +3670,196 @@ a.cta-btn.paywall-pay {
   font-size: 12px;
   font-weight: 600;
   color: #16a34a;
+}
+
+/* ==================== NOTEBOOK STYLE (Dec 2026) ====================
+   One bold move: the workspace is graph paper and the settings panel ends with the
+   red margin line, like the page of a school notebook. Everything else stays quiet. */
+
+/* Desk = 5 mm graph paper with a heavier line every 5 cells */
+.canvas-workspace {
+  background-color: var(--desk-bg);
+  background-image:
+    linear-gradient(var(--desk-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-major) 1px, transparent 1px),
+    linear-gradient(var(--desk-dot) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-dot) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-position: -1px -1px;
+}
+
+/* Settings panel ends with the notebook's red margin rule */
+.app-sidebar {
+  border-right: 2px solid color-mix(in srgb, var(--margin) 70%, transparent);
+}
+
+.app-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Wordmark written by hand, in ballpoint ink */
+.brand-title {
+  font-family: var(--font-hand);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  color: var(--accent);
+  transform: translateY(1px);
+}
+.brand-title .brand-domain {
+  color: var(--margin);
+  font-weight: 600;
+}
+.brand-mark-pen {
+  fill: var(--margin);
+}
+
+/* Buttons: flat ink with a pressed edge instead of a glow */
+.cta-btn {
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 0 var(--accent-hover);
+}
+.cta-btn:hover {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-hover) 85%, #000);
+}
+.cta-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--accent-hover);
+}
+
+/* Trial countdown / upgrade chip in the header */
+.plan-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.plan-chip-trial {
+  background: var(--cover-light);
+  color: var(--cover);
+}
+.plan-chip-upgrade {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-light);
+  color: var(--accent);
+  cursor: pointer;
+}
+.plan-chip-upgrade:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 1100px) {
+  .plan-chip-trial span {
+    display: none;
+  }
+  .plan-chip-trial {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 640px) {
+  .plan-chip {
+    display: none;
+  }
+}
+
+/* Free-trial banner: the green of a notebook cover */
+.trial-banner {
+  border: 1.5px solid color-mix(in srgb, var(--cover) 55%, transparent);
+  background: var(--cover-light);
+}
+.trial-banner .unlock-banner-text h3 {
+  color: var(--cover);
+}
+.unlock-banner {
+  background: var(--bg-surface);
+}
+.paywall-plan-badge {
+  color: var(--cover);
+}
+
+/* Big titles in handwriting */
+.seo-intro-title {
+  font-family: var(--font-hand);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+.seo-intro-subtitle {
+  font-size: 20px;
+}
+
+/* Paywall = a notebook page: red margin on the left, text written right of it */
+.paywall {
+  padding-left: 44px;
+  background-color: var(--bg-surface);
+  background-image: linear-gradient(90deg, transparent 27px, color-mix(in srgb, var(--margin) 70%, transparent) 27px, color-mix(in srgb, var(--margin) 70%, transparent) 29px, transparent 29px);
+}
+.paywall-title {
+  font-family: var(--font-hand);
+  font-size: 32px;
+  line-height: 1.05;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+@media (max-width: 480px) {
+  .paywall {
+    padding-left: 34px;
+    background-image: linear-gradient(90deg, transparent 19px, color-mix(in srgb, var(--margin) 70%, transparent) 19px, color-mix(in srgb, var(--margin) 70%, transparent) 21px, transparent 21px);
+  }
+}
+
+/* Seasonal snow: above the page, below dialogs, never takes clicks */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 900;
+}
+.snow-toggle.active {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .snow-toggle {
+    display: none;
+  }
+}
+
+/* Download page in the notebook style */
+.title-text-group h2 {
+  font-family: var(--font-hand);
+  font-size: 38px;
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+.title-icon-badge {
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 0 var(--accent-hover);
+}
+.card-badge-recommend {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.action-card.primary-pdf {
+  background: var(--bg-surface);
+}
+@media (max-width: 640px) {
+  .plan-chip-trial {
+    display: inline-flex;
+    padding: 0 9px;
+  }
+}
+/* The preview card was squeezed to 0 height by its flex column parent */
+.download-preview-card {
+  flex-shrink: 0;
 }

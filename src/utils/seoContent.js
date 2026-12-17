@@ -12,7 +12,7 @@ export const SEO_CONTENT = {
       'handnotes.app переводит печатный текст в реалистичный рукописный конспект на тетрадном листе. ' +
       'Вставьте текст, выберите тетрадь в клетку, линейку или разворот, почерк и цвет пасты, ' +
       'затем скачайте многостраничный PDF, PNG или JPG. Настроить лист и увидеть результат можно без регистрации, ' +
-      'а скачивание без водяного знака — по подписке или пакету страниц. Без ИИ: сервис ничего не генерирует, а только оформляет ваш собственный текст рукописными шрифтами. Текст обрабатывается прямо в браузере.',
+      'а первые 3 дня всё бесплатно и без ограничений: любые страницы и скачивания без водяного знака, без карты. Без ИИ: сервис ничего не генерирует, а только оформляет ваш собственный текст рукописными шрифтами. Текст обрабатывается прямо в браузере.',
     howToTitle: 'Как сделать рукописный конспект',
     steps: [
       'Вставьте свой текст — лекцию, заметки, рецепт или письмо — в поле «Текст конспекта».',
@@ -24,7 +24,7 @@ export const SEO_CONTENT = {
     faq: [
       {
         q: 'Сколько стоит handnotes.app?',
-        a: 'Редактор, все шаблоны тетрадей и почерки можно использовать бесплатно: результат видно сразу, но с водяным знаком. Скачивание PDF, PNG и JPG без водяного знака, загрузка своего шрифта и фото тетради открываются с пакетом 20 страниц за 1,99 $ или подпиской за 2,99 $ в месяц (без ограничений). Регистрация не нужна.',
+        a: 'Первые 3 дня — бесплатно и без ограничений: создавайте и скачивайте сколько угодно страниц в PDF, PNG и JPG без водяного знака, со своим шрифтом и фото тетради. Без регистрации и без карты. Потом — подписка 2,99 $ в месяц или пакет 20 страниц за 1,99 $; из России можно оплатить через Boosty.',
       },
       {
         q: 'Как перевести печатный текст в рукописный?',
@@ -32,7 +32,7 @@ export const SEO_CONTENT = {
       },
       {
         q: 'Поддерживается ли кириллица?',
-        a: 'Да. Все встроенные рукописные шрифты поддерживают кириллицу и латиницу. В премиуме можно также загрузить свой шрифт в формате TTF, OTF или WOFF.',
+        a: 'Да. Все встроенные рукописные шрифты поддерживают кириллицу и латиницу. Можно также загрузить свой шрифт (бесплатно в первые 3 дня) в формате TTF, OTF или WOFF.',
       },
       {
         q: 'Отправляется ли мой текст на сервер?',
@@ -47,8 +47,8 @@ export const SEO_CONTENT = {
     intro:
       'handnotes.app turns typed text into realistic handwritten notebook pages. Paste your text, ' +
       'pick grid, lined or two-page paper, a handwriting font and ink colour, then download a ' +
-      'multi-page PDF, PNG or JPG. Editing and previewing need no sign-up; downloading without the watermark needs a ' +
-      'page pack or the monthly plan. No AI: nothing is generated, your own text is set in handwriting fonts. ' +
+      'multi-page PDF, PNG or JPG. Editing and previewing need no sign-up; the first 3 days are free and unlimited, with ' +
+      'no watermark and no card. No AI: nothing is generated, your own text is set in handwriting fonts. ' +
       'Your text stays in your browser.',
     howToTitle: 'How to convert text to handwriting',
     steps: [
@@ -61,7 +61,7 @@ export const SEO_CONTENT = {
     faq: [
       {
         q: 'How much does handnotes.app cost?',
-        a: 'The editor, all notebook templates and fonts are free to use, with a watermark on the page. Downloading PDF, PNG and JPG without the watermark, plus your own font and notebook photo, comes with a 20-page pack (US$1.99) or the monthly plan (US$2.99, unlimited). No sign-up.',
+        a: 'The first 3 days are free and unlimited: create and download any number of PDF, PNG and JPG pages without the watermark, with your own font and notebook photo. No sign-up, no card. After that: the monthly plan (US$2.99) or a 20-page pack (US$1.99).',
       },
       {
         q: 'How do I convert typed text to handwriting and export it to PDF?',
@@ -69,7 +69,7 @@ export const SEO_CONTENT = {
       },
       {
         q: 'Can I use my own handwriting font?',
-        a: 'Yes, with a page pack or the monthly plan: upload a TTF, OTF or WOFF font file and a photo of your own notebook page.',
+        a: 'Yes, free during the first 3 days, then with a page pack or the monthly plan: upload a TTF, OTF or WOFF font file and a photo of your own notebook page.',
       },
       {
         q: 'Is my text uploaded to a server?',

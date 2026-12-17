@@ -26,6 +26,7 @@ const TEXT = {
       photo: 'Фото своей тетради доступно в премиуме',
       credits: 'Не хватает страниц без водяного знака',
     },
+    trialOver: 'Бесплатные 3 дня закончились',
     needCredits: (need, left) => `Для этого скачивания нужно страниц: ${need}, осталось: ${left}. Можно скачать отдельные страницы в PNG или JPG.`,
     subTitle: 'Подписка на месяц',
     subPer: '/ мес',
@@ -75,6 +76,7 @@ const TEXT = {
       photo: 'Your own notebook photo is a premium feature',
       credits: 'Not enough watermark-free pages',
     },
+    trialOver: 'Your 3 free days are over',
     needCredits: (need, left) => `This download needs ${need} pages, you have ${left} left. You can still download single pages as PNG or JPG.`,
     subTitle: 'Monthly plan',
     subPer: '/ month',
@@ -126,8 +128,9 @@ export default function Paywall({ lang = 'ru' }) {
 }
 
 function PaywallDialog({ lang, reason, need }) {
-  const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode } =
+  const { closePaywall, isPremium, unlimited, credits, unlockWithTransaction, restoreByEmail, unlockWithBoostyCode, cardReady, isTrial, trialExpired } =
     usePremium();
+  const CARD = PADDLE_ENABLED && cardReady;
   // Upload features open with any purchase; downloads need enough pages (or a subscription)
   const satisfied =
     reason === 'purchased'
@@ -199,7 +202,7 @@ function PaywallDialog({ lang, reason, need }) {
       return unlockWithTransaction(transactionId);
     });
 
-  const title = t.titles[reason] || t.titles.download;
+  const title = reason === 'download' && isTrial && trialExpired ? t.trialOver : t.titles[reason] || t.titles.download;
 
   return (
     <div className="paywall-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closePaywall()}>
@@ -224,7 +227,7 @@ function PaywallDialog({ lang, reason, need }) {
             <h2 id="paywall-title" className="paywall-title">{title}</h2>
             {reason === 'credits' && <p className="paywall-lead">{t.needCredits(need, credits)}</p>}
 
-            {PADDLE_ENABLED ? (
+            {CARD ? (
               <>
                 <div className="paywall-plans">
                   {HAS_SUB_PLAN && (
@@ -290,7 +293,7 @@ function PaywallDialog({ lang, reason, need }) {
               </>
             )}
 
-            {PADDLE_ENABLED && BOOSTY_URL && (
+            {CARD && BOOSTY_URL && (
               <div className="paywall-section">
                 <button
                   className="paywall-link-btn"
@@ -323,7 +326,7 @@ function PaywallDialog({ lang, reason, need }) {
               </div>
             )}
 
-            {PADDLE_ENABLED && (
+            {CARD && (
             <div className="paywall-section">
               <button
                 className="paywall-link-btn paywall-restore"

@@ -10,7 +10,13 @@ import {
   RotateCcw,
   PanelLeftClose,
   PanelLeftOpen,
+  Gift,
+  Sparkles,
+  Snowflake,
 } from 'lucide-react';
+import { setSnow, snowSeason, useSnow } from './Snowfall';
+import { usePremium } from '../premium/context';
+import { trialLeftText } from '../premium/trialText';
 
 export function BrandMark({ size = 30 }) {
   return (
@@ -19,6 +25,39 @@ export function BrandMark({ size = 30 }) {
       <path d="M9 10h9M9 15h9M9 20h5" className="brand-mark-lines" strokeWidth="1.8" strokeLinecap="round" />
       <path d="M20.5 22.5l7-7a2.1 2.1 0 0 0-3-3l-7 7-.9 3.9 3.9-.9z" className="brand-mark-pen" />
     </svg>
+  );
+}
+
+/** Trial countdown or "remove watermark" button; nothing for paying users. */
+export function PlanChip({ lang = 'ru' }) {
+  const { enabled, unlimited, isPremium, isTrial, trialEndsAt, trialAvailable, openPaywall } = usePremium();
+  if (!enabled) return null;
+  if (unlimited && isTrial) {
+    const label = trialLeftText(trialEndsAt, lang).split(',')[0];
+    return (
+      <span className="plan-chip plan-chip-trial" title={trialLeftText(trialEndsAt, lang)}>
+        <Gift size={14} aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
+  }
+  if (isPremium || trialAvailable) return null;
+  return (
+    <button className="plan-chip plan-chip-upgrade" onClick={() => openPaywall('download')}>
+      <Sparkles size={14} aria-hidden="true" />
+      <span>{lang === 'en' ? 'Remove watermark' : 'Убрать водяной знак'}</span>
+    </button>
+  );
+}
+
+export function SnowToggle({ lang = 'ru' }) {
+  const on = useSnow();
+  if (!snowSeason()) return null;
+  const label = on ? (lang === 'en' ? 'Turn off snow' : 'Выключить снег') : lang === 'en' ? 'Turn on snow' : 'Включить снег';
+  return (
+    <button className={`icon-btn snow-toggle ${on ? 'active' : ''}`} onClick={() => setSnow(!on)} title={label} aria-label={label} aria-pressed={on}>
+      <Snowflake size={17} />
+    </button>
   );
 }
 
@@ -67,6 +106,7 @@ export default function Header({
             <span className="brand-domain">{t.brandDomain || '.app'}</span>
           </span>
         </a>
+        <PlanChip lang={lang} />
       </div>
 
       <nav className="page-nav" aria-label={lang === 'en' ? 'Pages' : 'Страницы'}>
@@ -124,6 +164,8 @@ export default function Header({
         >
           <RotateCcw size={17} />
         </button>
+
+        <SnowToggle lang={lang} />
 
         <button
           className="icon-btn theme-toggle"

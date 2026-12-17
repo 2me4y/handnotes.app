@@ -23,7 +23,9 @@
  *                  page calls POST /api/premium/dodo { paymentId | subscriptionId }.
  *   Paddle:        overlay checkout in the browser, then POST /api/premium/transaction.
  *
- * Free trial: POST /api/premium/trial -> TRIAL_PAGES (default 3) watermark-free pages, once per IP per 30 days.
+ * Free trial: POST /api/premium/trial -> TRIAL_DAYS (default 3) days of unlimited watermark-free use, no card.
+ *             At most TRIALS_PER_IP (default 3) trials per visitor IP per 30 days (shared IPs: dorms, mobile carriers).
+ * Config:     POST /api/premium/config -> { card: true|false }: the paywall shows card plans only when a key is set.
  *
  * Dodo environment: DODO_API_KEY (secret), DODO_ENV ("test" | "live"), DODO_PRODUCT_SUB, DODO_PRODUCT_PACK, SITE_URL
  *
@@ -211,7 +213,11 @@ async function hasActiveSubscription(env, customerId, src = 'paddle') {
 
 async function statusFor(env, payload) {
   if (!payload) return null;
+  if (payload.src === 'trial' && typeof payload.exp === 'number') {
+    return { unlimited: Date.now() < payload.exp, credits: 0, trial: true, trialEndsAt: payload.exp };
+  }
   if (payload.src === 'trial' && typeof payload.c === 'string') {
+    // tokens from the older "3 free pages" trial
     return { unlimited: false, credits: await getCredits(env, payload.c), trial: true };
   }
   if (payload.src === 'boosty') return { unlimited: boostyCodes(env).includes(payload.id), credits: 0 };
@@ -305,20 +311,27 @@ async function unlockByDodo(env, { paymentId, subscriptionId }) {
 }
 
 const TRIAL_TTL_SECONDS = 30 * 24 * 3600;
-const trialPages = (env) => Math.max(0, parseInt(env.TRIAL_PAGES ?? '3', 10) || 0);
+const DAY_MS = 24 * 3600 * 1000;
+const trialDays = (env) => Math.max(0, parseInt(env.TRIAL_DAYS ?? '3', 10) || 0);
+const trialsPerIp = (env) => Math.max(1, parseInt(env.TRIALS_PER_IP ?? '3', 10) || 3);
 
-/** Free pages without a card: once per visitor IP (stored only as an HMAC) per 30 days. */
+/** Unlimited use for TRIAL_DAYS without a card. The IP is stored only as an HMAC. */
 async function startTrial(env, _body, request) {
-  const pages = trialPages(env);
-  if (!env.PREMIUM_KV || pages <= 0) return json({ ok: false, error: 'trial_off' }, 403);
+  const days = trialDays(env);
+  if (!env.PREMIUM_KV || days <= 0) return json({ ok: false, error: 'trial_off' }, 403);
   const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.UNLOCK_SECRET), enc.encode(`trial:${ip}`));
   const ipKey = `trialip:${b64url(sig)}`;
-  if (await env.PREMIUM_KV.get(ipKey)) return json({ ok: false, error: 'trial_used' }, 403);
-  const id = `trial_${crypto.randomUUID()}`;
-  await env.PREMIUM_KV.put(ipKey, '1', { expirationTtl: TRIAL_TTL_SECONDS });
-  await env.PREMIUM_KV.put(`cred:${id}`, String(pages), { expirationTtl: TRIAL_TTL_SECONDS });
-  return json({ ok: true, token: await signToken(env, { src: 'trial', c: id }), unlimited: false, credits: pages, trial: true });
+  const used = parseInt((await env.PREMIUM_KV.get(ipKey)) || '0', 10) || 0;
+  if (used >= trialsPerIp(env)) return json({ ok: false, error: 'trial_used' }, 403);
+  await env.PREMIUM_KV.put(ipKey, String(used + 1), { expirationTtl: TRIAL_TTL_SECONDS });
+  const exp = Date.now() + days * DAY_MS;
+  const payload = { src: 'trial', c: `trial_${crypto.randomUUID()}`, exp };
+  return json({ ok: true, token: await signToken(env, payload), unlimited: true, credits: 0, trial: true, trialEndsAt: exp });
+}
+
+async function siteConfig(env) {
+  return json({ ok: true, card: dodoEnabled(env) || Boolean(env.PADDLE_API_KEY), trialDays: trialDays(env) });
 }
 
 async function unlockByBoostyCode(env, { code }) {
@@ -357,6 +370,7 @@ const ACTIONS = {
   restore: restoreByEmail,
   boosty: unlockByBoostyCode,
   trial: startTrial,
+  config: siteConfig,
   status: tokenStatus,
   check: tokenStatus,
   consume: consumePages,
