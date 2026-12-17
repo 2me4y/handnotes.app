@@ -159,7 +159,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => {
     const saved = storageGet('konspekt_theme');
     if (saved === 'light' || saved === 'dark') return saved;
-    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'dark'; // dark by default; the visitor's own choice is remembered
   });
 
   // Base configuration (fonts, spacing, paper, photo filters)
