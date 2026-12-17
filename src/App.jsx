@@ -4,7 +4,19 @@ import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import NotebookCanvas from './components/NotebookCanvas';
 // The download screen is opened by a click, so keep it out of the initial bundle
-const DownloadPage = lazy(() => import('./components/DownloadPage'));
+// After a new deploy, a tab opened earlier asks for the old chunk file, which no longer exists.
+// Reload once to pick up the new version instead of showing an empty page.
+const DownloadPage = lazy(() =>
+  import('./components/DownloadPage').catch((err) => {
+    const KEY = 'handnotes_chunk_reload';
+    if (!sessionStorage.getItem(KEY)) {
+      sessionStorage.setItem(KEY, '1');
+      window.location.reload();
+      return new Promise(() => {});
+    }
+    throw err;
+  })
+);
 import AdBanner from './components/AdBanner';
 import SeoIntro from './components/SeoIntro';
 import { getPageContent } from './content/pageContent';
