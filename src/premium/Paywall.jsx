@@ -56,6 +56,7 @@ const TEXT = {
     apply: 'Применить',
     restoreBtn: 'Восстановить',
     verifying: 'Проверяем оплату…',
+    opening: 'Открываем оплату…',
     done: 'Готово! Скачанные файлы будут без водяного знака.',
     continue: 'Продолжить',
     close: 'Закрыть',
@@ -106,6 +107,7 @@ const TEXT = {
     apply: 'Apply',
     restoreBtn: 'Restore',
     verifying: 'Checking your payment…',
+    opening: 'Opening checkout…',
     done: 'Done! Your downloaded files will have no watermark.',
     continue: 'Continue',
     close: 'Close',
@@ -140,7 +142,8 @@ function PaywallDialog({ lang, reason, need }) {
         : unlimited || (need > 0 && credits >= need);
   const t = TEXT[lang] || TEXT.ru;
   const [panel, setPanel] = useState(null); // 'boosty' | 'restore' | null
-  const [busy, setBusy] = useState(false);
+  // What is running right now: 'sub' | 'pack' (opening checkout), 'code', 'restore' or null
+  const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [code, setCode] = useState('');
@@ -158,12 +161,17 @@ function PaywallDialog({ lang, reason, need }) {
 
   const showError = (key) => setError(t.errors[key] || t.errors.default);
 
-  const run = async (fn) => {
-    setBusy(true);
+  const run = async (fn, what) => {
+    setBusy(what);
     setError('');
     const res = await fn();
-    if (res?.pending) return; // leaving for the checkout page
-    setBusy(false);
+    if (res?.pending) {
+      // Leaving for the checkout page. If the visitor comes back with "Back" (or the redirect
+      // is blocked), do not leave the buttons locked.
+      setTimeout(() => setBusy(null), 8000);
+      return;
+    }
+    setBusy(null);
     if (res?.ok) setSuccess(true);
     else if (res?.error) showError(res.error);
   };
@@ -188,7 +196,7 @@ function PaywallDialog({ lang, reason, need }) {
       } catch {
         return { ok: false, error: 'network' };
       }
-    });
+    }, plan);
 
   const payWithPaddle = (priceId) =>
     run(async () => {
@@ -200,7 +208,17 @@ function PaywallDialog({ lang, reason, need }) {
       }
       if (!transactionId) return null; // closed without paying
       return unlockWithTransaction(transactionId);
-    });
+    }, priceId === PADDLE_PRICE_SUB ? 'sub' : 'pack');
+
+  // Back from the checkout page with the browser's "Back" button: the page is restored as it
+  // was left (buttons spinning), so unlock them
+  useEffect(() => {
+    const onShow = (e) => {
+      if (e.persisted) setBusy(null);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   const title = reason === 'download' && isTrial && credits === 0 ? t.trialOver : t.titles[reason] || t.titles.download;
 
@@ -231,7 +249,7 @@ function PaywallDialog({ lang, reason, need }) {
               <>
                 <div className="paywall-plans">
                   {HAS_SUB_PLAN && (
-                    <button className="paywall-plan featured" onClick={() => handlePay('sub')} disabled={busy}>
+                    <button className="paywall-plan featured" onClick={() => handlePay('sub')} disabled={Boolean(busy)}>
                       <span className="paywall-plan-name">{t.subTitle}</span>
                       {SUB_TRIAL_DAYS > 0 && <span className="paywall-plan-badge">{t.subTrial(SUB_TRIAL_DAYS)}</span>}
                       <span className="paywall-plan-price">
@@ -239,19 +257,19 @@ function PaywallDialog({ lang, reason, need }) {
                       </span>
                       <span className="paywall-plan-desc">{t.subDesc}</span>
                       <span className="paywall-plan-cta">
-                        {busy ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
-                        {busy ? t.verifying : t.choose}
+                        {busy === 'sub' ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
+                        {busy === 'sub' ? t.opening : t.choose}
                       </span>
                     </button>
                   )}
                   {HAS_PACK_PLAN && (
-                    <button className="paywall-plan" onClick={() => handlePay('pack')} disabled={busy}>
+                    <button className="paywall-plan" onClick={() => handlePay('pack')} disabled={Boolean(busy)}>
                       <span className="paywall-plan-name">{t.packTitle(PACK_PAGES)}</span>
                       <span className="paywall-plan-price">{PRICE_PACK_LABEL}</span>
                       <span className="paywall-plan-desc">{t.packDesc}</span>
                       <span className="paywall-plan-cta">
-                        {busy ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
-                        {busy ? t.verifying : t.choose}
+                        {busy === 'pack' ? <Loader2 size={15} className="spin" /> : <CreditCard size={15} />}
+                        {busy === 'pack' ? t.opening : t.choose}
                       </span>
                     </button>
                   )}
@@ -280,14 +298,14 @@ function PaywallDialog({ lang, reason, need }) {
                   className="paywall-inline-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (code.trim()) run(() => unlockWithBoostyCode(code));
+                    if (code.trim()) run(() => unlockWithBoostyCode(code), 'code');
                   }}
                 >
                   <label className="sr-only" htmlFor="paywall-code">{t.boostyCode}</label>
                   <KeyRound size={16} aria-hidden="true" />
                   <input id="paywall-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.boostyCode} autoComplete="off" />
-                  <button type="submit" className="secondary-btn" disabled={busy}>
-                    {busy ? <Loader2 size={15} className="spin" /> : t.apply}
+                  <button type="submit" className="secondary-btn" disabled={busy === 'code'}>
+                    {busy === 'code' ? <Loader2 size={15} className="spin" /> : t.apply}
                   </button>
                 </form>
               </>
@@ -313,13 +331,15 @@ function PaywallDialog({ lang, reason, need }) {
                       className="paywall-inline-form"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        if (code.trim()) run(() => unlockWithBoostyCode(code));
+                        if (code.trim()) run(() => unlockWithBoostyCode(code), 'code');
                       }}
                     >
                       <label className="sr-only" htmlFor="paywall-code">{t.boostyCode}</label>
                       <KeyRound size={16} aria-hidden="true" />
                       <input id="paywall-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.boostyCode} autoComplete="off" />
-                      <button type="submit" className="secondary-btn" disabled={busy}>{t.apply}</button>
+                      <button type="submit" className="secondary-btn" disabled={busy === 'code'}>
+                        {busy === 'code' ? <Loader2 size={15} className="spin" /> : t.apply}
+                      </button>
                     </form>
                   </div>
                 )}
@@ -340,13 +360,15 @@ function PaywallDialog({ lang, reason, need }) {
                   className="paywall-inline-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (email.trim()) run(() => restoreByEmail(email));
+                    if (email.trim()) run(() => restoreByEmail(email), 'restore');
                   }}
                 >
                   <label className="sr-only" htmlFor="paywall-email">{t.email}</label>
                   <Mail size={16} aria-hidden="true" />
                   <input id="paywall-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} autoComplete="email" />
-                  <button type="submit" className="secondary-btn" disabled={busy}>{t.restoreBtn}</button>
+                  <button type="submit" className="secondary-btn" disabled={busy === 'restore'}>
+                    {busy === 'restore' ? <Loader2 size={15} className="spin" /> : t.restoreBtn}
+                  </button>
                 </form>
               )}
             </div>
